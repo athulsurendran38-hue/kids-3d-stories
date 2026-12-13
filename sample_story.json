@@ -1,0 +1,20 @@
+{
+ "title": "കുഞ്ഞുവിന്റെ മാമ്പഴം",
+ "moral": "പങ്കുവെക്കുമ്പോൾ സന്തോഷം ഇരട്ടിയാകും.",
+ "yt_title": "കുഞ്ഞുവും അപ്പുവും മാമ്പഴവും | Malayalam 3D Cartoon #Shorts",
+ "description": "ഉയരത്തിലുള്ള മാമ്പഴം കിട്ടാൻ കുഞ്ഞുവിനെ അപ്പു സഹായിക്കുന്നു.\nപങ്കുവെക്കുന്നതിന്റെ സന്തോഷം പഠിക്കാം.",
+ "hashtags": ["#MalayalamCartoon", "#KidsStories", "#3DCartoon", "#കുട്ടിക്കഥകൾ", "#Shorts"],
+ "prop": "mango", "prop_at": "tree",
+ "lines": [
+  {"who": "narrator", "text": "കുഞ്ഞുവിന് മാമ്പഴം കിട്ടുമോ? നമുക്ക് നോക്കാം!", "kunju": "idle", "appu": "idle"},
+  {"who": "kunju", "text": "അപ്പൂ, നോക്ക്! എന്തൊരു വലിയ മാമ്പഴം!", "kunju": "point_up", "appu": "surprised"},
+  {"who": "kunju", "text": "അയ്യോ, എനിക്ക് എത്തുന്നില്ലല്ലോ!", "kunju": "jump", "appu": "idle"},
+  {"who": "kunju", "text": "എനിക്ക് വിഷമമായി.", "kunju": "sad", "appu": "sad"},
+  {"who": "appu", "text": "വിഷമിക്കേണ്ട കുഞ്ഞൂ, ഞാൻ സഹായിക്കാം.", "kunju": "idle", "appu": "talk"},
+  {"who": "narrator", "text": "അപ്പു തുമ്പിക്കൈ ഉയർത്തി ഉറക്കെ വിളിച്ചു.", "kunju": "point_up", "appu": "trumpet"},
+  {"who": "kunju", "text": "ഹായ്! മാമ്പഴം കിട്ടി!", "kunju": "hold_up", "appu": "cheer"},
+  {"who": "kunju", "text": "അപ്പൂ, ഇത് നമുക്ക് പങ്കിട്ട് തിന്നാം.", "kunju": "give", "appu": "take"},
+  {"who": "appu", "text": "നന്ദി കുഞ്ഞൂ! നീ നല്ല കൂട്ടുകാരനാണ്.", "kunju": "laugh", "appu": "talk"},
+  {"who": "narrator", "text": "ഗുണപാഠം: പങ്കുവെക്കുമ്പോൾ സന്തോഷം ഇരട്ടിയാകും.", "kunju": "idle", "appu": "idle"}
+ ]
+}
