@@ -35,6 +35,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GH_TOKEN: ${{ github.token }}
           CHANNEL_NAME: "MONEY KATHA"
+          GEMINI_VOICE: "Iapetus"
           STORY_FILE: ${{ github.event.inputs.story }}
         run: |
           if [ -n "$STORY_FILE" ]; then python money_story.py --story "$STORY_FILE"; else python money_story.py; fi
