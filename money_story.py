@@ -440,12 +440,15 @@ def gemini_say(text, key, model):
                 if "per day" in r.text.lower() or "limit: 0" in r.text or attempt == 3: raise Quota(r.text[:300])
                 time.sleep(40 * (attempt + 1)); continue
             if r.status_code in (500, 503): time.sleep(20 * (attempt + 1)); continue
+            if r.status_code == 200 and not (r.json().get("candidates") or [{}])[0].get("content", {}).get("parts"):
+                log(f"  TTS reply had no audio (finish={(r.json().get('candidates') or [{}])[0].get('finishReason')}), retrying")
+                time.sleep(8 * (attempt + 1)); continue
             break
         if r.status_code == 400 and mode != "plain":
             log(f"  TTS style mode '{mode}' not accepted by {model}, trying next"); continue
         if r.status_code != 200: raise RuntimeError(f"HTTP {r.status_code} {r.text[:300]}")
         _STYLE_MODE[model] = mode
-        for part in r.json()["candidates"][0]["content"]["parts"]:
+        for part in ((r.json().get("candidates") or [{}])[0].get("content") or {}).get("parts", []):
             d = part.get("inlineData") or part.get("inline_data")
             if d and d.get("data"):
                 import base64
