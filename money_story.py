@@ -22,7 +22,7 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 import stick
-from stick import (W, H, Guy, INK, FB, FM, blit, text_img, ease, pop, rect, line, circle, money, bag, coin, arrow, ambient,
+from stick import (mixed_len, mixed_metrics, draw_mixed, W, H, Guy, INK, FB, FM, blit, text_img, ease, pop, rect, line, circle, money, bag, coin, arrow, ambient,
                    bg_city, bg_office, bg_spot, bg_board, bg_home, bg_shop)
 
 ROOT = Path(__file__).resolve().parent
@@ -54,8 +54,7 @@ _ti = text_img
 
 def text_img(txt, size, col=(255, 255, 255), font=FB, **kw):
     """Same as stick.text_img, but switches to the Malayalam font when the text has Malayalam letters."""
-    if re.search("[\u0D00-\u0D7F]", str(txt)): font = ml_font_path()
-    return _ti(str(txt), size, col, font=font, **kw)
+    return _ti(str(txt), size, col, font=font, **kw)     # stick.text_img mixes Malayalam + English fonts per letter
 
 
 def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
@@ -555,6 +554,10 @@ def voice_all(story, test):
         story["_outro"] = (outro["_dur"], outro["_words"], outro["_file"])
         story["_voice"] = f"Gemini natural voice ({model}, {GEMINI_VOICE})"
     except Exception as e:
+        if os.getenv("ALLOW_MS_VOICE", "0") != "1":
+            raise RuntimeError("Google voice (" + GEMINI_VOICE + ") is not available right now, so no video was made "
+                               "(the robotic Microsoft voice is switched off). Today's free voice limit is probably used up; "
+                               "it resets daily around 1:30 PM India time.\n\nDetail: " + str(e)[:400])
         log("natural voice failed, using Microsoft voice:", e)
     log("voice:", story["_voice"])
 
@@ -569,20 +572,16 @@ _ml = None
 def ml_font_path():
     global _ml
     if _ml is None:
-        for pat in ML_FONTS:
-            hits = sorted(glob.glob(pat if pat.startswith("/") else str(ROOT / pat), recursive=True))
-            if hits: _ml = hits[0]; break
-        else:
-            log("no Malayalam font found, captions use Poppins"); _ml = FB
-    return _ml
+        import stick as _st
+        log("Malayalam font:", _st.ML or "NOT FOUND (captions will break)"); _ml = FB
+    return _ml      # base font; Malayalam letters are switched to the Malayalam font letter by letter
 
 
 def caption_chunks(words, size, max_w=1500, max_words=9):
-    f = ImageFont.truetype(ml_font_path(), size)
     out, cur = [], []
     for w_ in words:
         trial = " ".join(x[0] for x in cur + [w_])
-        if cur and (len(cur) >= max_words or f.getlength(trial) > max_w): out.append(cur); cur = [w_]
+        if cur and (len(cur) >= max_words or mixed_len(trial, size) > max_w): out.append(cur); cur = [w_]
         else: cur.append(w_)
     return out + ([cur] if cur else [])
 
@@ -1004,15 +1003,15 @@ def _burst(c1, c2, seed):
 
 
 def _big_text(txt, size, fill, stroke=(0, 0, 0), sw=14, maxw=1050):
-    f = ImageFont.truetype(ml_font_path() if re.search("[\u0D00-\u0D7F]", txt) else FB, size)
-    while f.getlength(txt) > maxw and size > 60:
-        size -= 6; f = ImageFont.truetype(f.path, size)
-    bb = f.getbbox(txt, stroke_width=sw)
-    im = Image.new("RGBA", (bb[2] - bb[0] + 20, bb[3] - bb[1] + 20), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.text((10 - bb[0] + 6, 10 - bb[1] + 8), txt, font=f, fill=(0, 0, 0, 160), stroke_width=sw, stroke_fill=(0, 0, 0, 160))  # drop shadow
-    d.text((10 - bb[0], 10 - bb[1]), txt, font=f, fill=fill, stroke_width=sw, stroke_fill=stroke)
-    a = np.asarray(im); return a[..., :3].copy(), a[..., 3].copy()
+    while mixed_len(txt, size, stroke=sw) > maxw and size > 60: size -= 6
+    asc, desc = mixed_metrics(txt, size)
+    w_, h_ = int(mixed_len(txt, size, stroke=sw)) + 40, asc + desc + 2 * sw + 30
+    im = Image.new("RGBA", (w_, h_), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    draw_mixed(d, 10 + sw + 6, 10 + sw + asc + 8, txt, size, fill=(0, 0, 0, 160), stroke_width=sw, stroke_fill=(0, 0, 0, 160))  # drop shadow
+    draw_mixed(d, 10 + sw, 10 + sw + asc, txt, size, fill=fill, stroke_width=sw, stroke_fill=stroke)
+    a = np.asarray(im); ys, xs = np.nonzero(a[..., 3])
+    a = a[max(0, ys.min() - 4):ys.max() + 5, max(0, xs.min() - 4):xs.max() + 5]
+    return a[..., :3].copy(), a[..., 3].copy()
 
 
 def _arrow(img, a, b, col, th, outline=None):
