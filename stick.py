@@ -89,7 +89,7 @@ ARMS = {  # (upper, fore) degrees from straight-down, outward positive; per side
 
 
 class Guy:
-    def __init__(self, shirt, pants, hair=True, suit=None, glasses=False, tie=None, skin=INK, hair_col=INK, female=False, mustache=False, white_hair=False):
+    def __init__(self, shirt, pants, hair=True, suit=None, glasses=False, tie=None, skin=(214, 160, 120), hair_col=INK, female=False, mustache=False, white_hair=False):
         self.shirt, self.pants, self.hair, self.suit, self.glasses, self.tie = shirt, pants, hair, suit, glasses, tie
         self.skin, self.female, self.mustache, self.white_hair = skin, female, mustache, white_hair
 
@@ -134,10 +134,10 @@ class Guy:
             line(img, sh, el, self.suit or self.shirt, 9 * s) if self.suit else None
             line(img, sh, el, k, 6.5 * s) if not self.suit else None
             line(img, el, hd, k, 6.5 * s)
-            circle(img, hd, 6.5 * s, k)
+            circle(img, hd, 7.5 * s, self.skin)
         # neck + head
         hx, hy = x + sx * 1.3, yb - 202 * s
-        line(img, (hx, hy + 30 * s), (x + sx, yb - 160 * s), k, 7 * s)
+        line(img, (hx, hy + 30 * s), (x + sx, yb - 160 * s), self.skin, 9 * s)
         if self.female:
             circle(img, (hx - face * 30 * s, hy - 30 * s), 20 * s, INK)          # bun
             ellipse(img, (hx, hy - 14 * s), (46 * s, 34 * s), 0, 180, 360, INK)
@@ -152,6 +152,8 @@ class Guy:
                 b1, b2 = math.radians(ang - 90 - 12), math.radians(ang - 90 + 12)
                 poly(img, [(hx + math.cos(b1) * 36 * s, hy + math.sin(b1) * 36 * s), (hx + math.cos(a) * l, hy + math.sin(a) * l),
                            (hx + math.cos(b2) * 36 * s, hy + math.sin(b2) * 36 * s)], k)
+        for side in (-1, 1):                                   # ears
+            circle(img, (hx + side * 41 * s, hy + 2 * s), 9 * s, tuple(max(0, c - 18) for c in self.skin))
         circle(img, (hx, hy), 42 * s, self.skin)
         # eyes
         lx = (look if look is not None else face) * 4 * s
@@ -159,7 +161,7 @@ class Guy:
         ex = [hx - 15 * s + face * 3 * s, hx + 15 * s + face * 3 * s]; ey = hy - 6 * s
         big = 1.25 if mood == "shock" else 1.0
         for e in ex:
-            if blink: line(img, (e - 10 * s, ey), (e + 10 * s, ey), (250, 250, 250), 3 * s)
+            if blink: line(img, (e - 10 * s, ey), (e + 10 * s, ey), k, 3 * s)
             else:
                 ellipse(img, (e, ey), (12 * s * big, 15 * s * big), 0, 0, 360, (252, 252, 252))
                 circle(img, (e + lx, ey + 2 * s), 6.2 * s, k)
@@ -168,15 +170,20 @@ class Guy:
             for e in ex: circle(img, (e, ey), 17 * s, (250, 200, 40), 3.2 * s)
             line(img, (ex[0] + 16 * s, ey), (ex[1] - 16 * s, ey), (250, 200, 40), 3 * s)
         # brows
-        bc = (250, 250, 250)
-        if mood in ("shock", "sad", "angry", "sly", "worried"):
+        bc = k
+        if True:
+            mood_b = mood if mood in ("shock", "sad", "angry", "sly", "worried") else "calm"
             for i, e in enumerate(ex):
                 side = -1 if i == 0 else 1
                 if mood == "shock": a, b = (e - 9 * s, ey - 25 * s), (e + 9 * s, ey - 27 * s)
                 elif mood in ("sad", "worried"): a, b = (e - 9 * s, ey - 20 * s + side * 4 * s), (e + 9 * s, ey - 20 * s - side * 4 * s)
                 elif mood == "sly": a, b = (e - 9 * s, ey - 20 * s - (4 * s if i else -2 * s)), (e + 9 * s, ey - 20 * s + (4 * s if i else -2 * s))
+                elif mood_b == "calm": a, b = (e - 9 * s, ey - 21 * s), (e + 9 * s, ey - 22 * s)
                 else: a, b = (e - 9 * s, ey - 22 * s - side * 4 * s), (e + 9 * s, ey - 22 * s + side * 4 * s)
                 line(img, a, b, bc, 3.2 * s)
+        ellipse(img, (hx + face * 6 * s, hy + 6 * s), (4 * s, 3 * s), 0, 0, 180, tuple(max(0, c - 45) for c in self.skin), 2.5 * s)  # nose
+        for side in (-1, 1):                                   # cheeks
+            circle(img, (hx + side * 26 * s + face * 3 * s, hy + 12 * s), 6 * s, tuple(min(255, int(c * 0.6 + v * 0.4)) for c, v in zip(self.skin, (240, 110, 110))))
         if self.mustache:
             ellipse(img, (hx + face * 3 * s, hy + 13 * s), (17 * s, 5 * s), 0, 180, 360, (235, 235, 235) if self.white_hair else (90, 60, 40))
         # mouth
