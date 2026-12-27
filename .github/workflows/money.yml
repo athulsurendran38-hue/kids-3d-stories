@@ -2,7 +2,7 @@ name: Money Katha daily video
 
 on:
   schedule:
-    - cron: "17 2 * * *"      # every day 07:47 India time
+    - cron: "17 8 * * *"      # every day 13:47 India time (just after the free Google voice limit resets)
   workflow_dispatch:
     inputs:
       story:
@@ -22,7 +22,10 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-core libraqm0
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-freefont-ttf libraqm0
+          mkdir -p fonts
+          for f in Poppins-Bold Poppins-Medium; do curl -sfL -o fonts/$f.ttf https://github.com/google/fonts/raw/main/ofl/poppins/$f.ttf || rm -f fonts/$f.ttf; done
+          ls /usr/share/fonts/truetype/noto/ | grep -i malayalam || echo "no Noto Malayalam"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
