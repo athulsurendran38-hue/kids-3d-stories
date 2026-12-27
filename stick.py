@@ -5,8 +5,19 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1920, 1080, 30
 AA = cv2.LINE_AA
-FB = "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf"
-FM = "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf"
+import os as _os, glob as _glob
+def _pick_font(names):
+    here = _os.path.dirname(_os.path.abspath(__file__))
+    for n in names:
+        for h in sorted(_glob.glob(n if n.startswith("/") else _os.path.join(here, n), recursive=True)):
+            if _os.path.isfile(h): return h
+    raise SystemExit("no usable font found")
+FB = _pick_font(["fonts/Poppins-Bold.ttf", "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf",
+                 "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                 "/usr/share/fonts/**/NotoSans-Bold.ttf", "/usr/share/fonts/**/*Sans*Bold*.ttf"])
+FM = _pick_font(["fonts/Poppins-Medium.ttf", "/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf",
+                 "/usr/share/fonts/truetype/noto/NotoSans-Medium.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/**/*Sans*.ttf", FB])
 INK = (34, 34, 40)
 
 
