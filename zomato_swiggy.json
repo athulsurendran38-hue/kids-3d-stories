@@ -1,0 +1,193 @@
+{
+ "topic": "Zomato & Swiggy: how they earn from one biryani order (commission, delivery fee, platform fee, ads, Gold/One membership)",
+ "sources": [
+  "Zomato ₹100 breakdown (Q2 FY27): ₹34 revenue, ₹10.30 contribution, ₹5.50 EBITDA — https://www.capitalvia.com/explained/how-zomato-makes-money-explained/",
+  "Platform fee ₹2 (Aug 2023) → ₹14.9, ₹995 Cr total, ads ₹5-15 per click, Gold ₹30 — https://inc42.com/features/zomato-business-model-commissions-platform-fees-and-ad-revenue/",
+  "Swiggy platform fee ₹17.58, COD fee up to ₹21 — https://inc42.com/?p=572262",
+  "Long-distance ₹40 fee, 30% cap — https://www.outlookbusiness.com/start-up/e-commerce/zomato-tweaks-delivery-fee-model-for-restaurants-to-boost-order-level-profitability",
+  "80% restaurants price higher online (Jefferies) — https://inc42.com/buzz/restaurants-charging-consumers-around-10-more-on-zomato-swiggy-report",
+  "Dine-in ₹419 vs app ₹459 example — https://business-standard.com/amp/industry/news/cost-of-convenience-restaurants-list-higher-prices-in-online-menus-124091600005_1.html",
+  "CCI case on price parity (NRAI, 2021–2026) — https://www.business-standard.com/industry/news/zomato-price-parity-cci-case-why-nrai-oppose-explained-126071500578_1.html",
+  "Blinkit inventory model makes revenue look bigger — https://www.indmoney.com/blog/stocks/eternal-results-analysis-blinkit-growth-margins",
+  "Eternal FY26 revenue ₹54,364 Cr, profit ₹366 Cr — https://entrackr.com/fintrackr/eternals-profits-jumps-45x-to-rs-174-cr-in-q4-fy26-11774781",
+  "Swiggy FY26 revenue ₹23,053 Cr, loss ₹4,154 Cr; Instamart loss ₹3,835 Cr — https://inc42.com/buzz/swiggy-sinks-7-after-q4-results-amid-rising-quick-commerce-competition/ , https://www.indmoney.com/blog/stocks/swiggy-q4-fy26-results-stock-falling-explained",
+  "History: Foodiebay 2008, Swiggy 2014 — https://en.wikipedia.org/wiki/Zomato , https://mstock.com/articles/rise-of-zomato-and-swiggy-india-food-delivery-giants"
+ ],
+ "title": "Zomato & Swiggy: ₹100-ൽ ബാക്കി ₹5.50 മാത്രം?",
+ "title_en": "How Zomato and Swiggy really make money",
+ "yt_title": "Zomato & Swiggy എങ്ങനെ പണം ഉണ്ടാക്കുന്നു? ₹100-ൽ ₹5.50 മാത്രം! | Business Model Malayalam",
+ "description": "ഒരു ഓർഡറിന്റെ ₹100-ൽ Zomato-ക്ക് എത്ര ബാക്കി? Commission, platform fee, ads, Gold, Blinkit — എല്ലാം ലളിതമായി.\nHow Zomato and Swiggy make money, explained with company results (FY26 and Jul–Sep 2026).\n#zomato #swiggy #businessmodel #malayalam #moneykatha",
+ "tags": ["zomato business model malayalam", "swiggy business model", "how zomato makes money", "business malayalam", "blinkit", "platform fee", "eternal"],
+ "thumbnail_text": "₹100 → ₹5.50?",
+ "short_title": "₹100 ഓർഡറിൽ Zomato-ക്ക് ബാക്കി ₹5.50 മാത്രം! 🤯 #Shorts",
+ "short_hook": "₹100-ൽ Zomato-ക്ക് എത്ര ബാക്കി?",
+ "cast": [
+  {"id": "raju", "name": "രാജു", "role": "hero"},
+  {"id": "meera", "name": "മീര", "role": "woman"},
+  {"id": "hamza", "name": "ഹംസ", "role": "friend"},
+  {"id": "appu", "name": "അപ്പു", "role": "friend"},
+  {"id": "boss", "name": "Company", "role": "villain"}
+ ],
+ "scenes": [
+  {"type": "hook", "bg": "spot", "chapter": "THE HOOK", "who": ["raju"], "props": [{"name": "biryani"}], "lines": [
+   {"text": "ഓരോ ദിവസവും ഇന്ത്യയിൽ ലക്ഷക്കണക്കിന് ആളുകൾ Zomato-യിലും Swiggy-യിലും ഭക്ഷണം ഓർഡർ ചെയ്യുന്നു.", "mood": "happy", "action": "hold"},
+   {"text": "പക്ഷേ ഒരു ഓർഡറിന്റെ ഓരോ നൂറു രൂപയിലും, എല്ലാ ചിലവും കഴിഞ്ഞ് Zomato-ക്ക് ബാക്കി കിട്ടുന്നത് വെറും അഞ്ചര രൂപയാണ്.", "label": "₹100 → ₹5.50", "mood": "shock", "action": "scared"},
+   {"text": "എന്നിട്ടും അതിന്റെ മാതൃ കമ്പനിക്ക് കഴിഞ്ഞ വർഷം അൻപത്തിനാലായിരം കോടിയിലധികം രൂപ വരുമാനം!", "label": "₹54,364 CRORE", "sub": "REVENUE FY26", "mood": "shock"},
+   {"text": "ഇത് എങ്ങനെ സാധിക്കുന്നു? ഈ വീഡിയോ കഴിയുമ്പോൾ നിങ്ങൾക്ക് മുഴുവൻ കളിയും മനസ്സിലാകും.", "action": "explain"}]},
+
+  {"type": "walk_in", "bg": "city", "chapter": "PART 1 • THE BEGINNING", "who": ["raju"], "sign": "FOODIEBAY 2008", "lines": [
+   {"text": "കഥ തുടങ്ങുന്നത് 2008-ൽ ആണ്. ഡൽഹിയിലെ Bain എന്ന കമ്പനിയിൽ ജോലി ചെയ്തിരുന്ന രണ്ട് പേർ.", "label": "2008"},
+   {"text": "ദീപീന്ദർ ഗോയലും പങ്കജ് ചദ്ദയും. ഇരുവരും IIT ഡൽഹിയിൽ ഒരുമിച്ച് പഠിച്ചവർ.", "sub": "DEEPINDER & PANKAJ"},
+   {"text": "ഓഫീസിലെ സഹപ്രവർത്തകർ ഉച്ചഭക്ഷണത്തിന് ഹോട്ടലുകളുടെ മെനു കാർഡ് തേടി നടക്കുന്നത് അവർ കണ്ടു.", "mood": "think", "action": "think"},
+   {"text": "അങ്ങനെ മെനു കാർഡുകൾ സ്കാൻ ചെയ്ത് ഇന്റർനെറ്റിൽ ഇട്ടു. ആ വെബ്സൈറ്റിന്റെ പേര് Foodiebay.", "label": "FOODIEBAY", "mood": "happy", "action": "cheer"}]},
+
+  {"type": "talk", "bg": "office", "who": ["raju"], "props": [{"name": "laptop", "text": "ZOMATO.COM"}], "lines": [
+   {"text": "2010-ൽ Foodiebay എന്ന പേര് മാറ്റി Zomato എന്നാക്കി. ആദ്യം അത് ഹോട്ടലുകൾ കണ്ടെത്താനും റിവ്യൂ വായിക്കാനുമുള്ള ആപ്പ് ആയിരുന്നു.", "label": "2010: ZOMATO", "action": "explain"},
+   {"text": "2015-ലാണ് Zomato ഭക്ഷണം വീട്ടിൽ എത്തിക്കുന്ന ഡെലിവറി ബിസിനസ്സിലേക്ക് ഇറങ്ങിയത്.", "label": "2015: DELIVERY", "action": "point"},
+   {"text": "2020-ൽ Uber Eats-ന്റെ ഇന്ത്യൻ ബിസിനസ്സ് വാങ്ങി. 2021-ൽ ഓഹരി വിപണിയിൽ ലിസ്റ്റ് ചെയ്തു.", "label": "2021: IPO", "sub": "₹76 PER SHARE", "mood": "happy"},
+   {"text": "ഇന്ത്യയിൽ ഓഹരി വിപണിയിൽ എത്തിയ ആദ്യത്തെ വലിയ ഫുഡ്‌ടെക് കമ്പനി Zomato ആയിരുന്നു.", "mood": "happy", "action": "cheer"}]},
+
+  {"type": "walk_in", "bg": "city", "who": ["appu"], "sign": "SWIGGY 2014", "props": [{"name": "bike", "text": "FOOD"}], "lines": [
+   {"text": "ഇതേ സമയം, 2014-ൽ ബെംഗളൂരുവിലെ കോറമംഗലയിൽ മറ്റൊരു കമ്പനി ജനിച്ചു. Swiggy.", "label": "2014: SWIGGY"},
+   {"text": "ശ്രീഹർഷ മജേട്ടി, നന്ദൻ റെഡ്ഡി, രാഹുൽ ജൈമിനി എന്നിവരാണ് Swiggy തുടങ്ങിയത്.", "sub": "3 FOUNDERS"},
+   {"text": "തുടക്കത്തിൽ ആറ് ഡെലിവറി ബോയ്സും ഇരുപത് ഹോട്ടലുകളും മാത്രം!", "label": "6 RIDERS", "sub": "20 RESTAURANTS", "mood": "shock"},
+   {"text": "ഇന്ന് ഈ രണ്ട് കമ്പനികളും ചേർന്നാണ് ഇന്ത്യയിലെ ഓൺലൈൻ ഭക്ഷണ ഡെലിവറിയുടെ ഭൂരിഭാഗവും നടത്തുന്നത്.", "action": "explain"}]},
+
+  {"type": "flow", "bg": "board", "chapter": "PART 2 • THE BUSINESS MODEL", "who": ["boss"], "from": "CUSTOMER", "mid": "ZOMATO", "to": "RESTAURANT", "lines": [
+   {"text": "ഇനി ബിസിനസ് മോഡൽ നോക്കാം. Zomato സ്വന്തമായി ഭക്ഷണം ഉണ്ടാക്കുന്നില്ല. അതിന് സ്വന്തം ഹോട്ടലുമില്ല.", "label": "NO OWN KITCHEN"},
+   {"text": "Zomato ഒരു ഇടനിലക്കാരനാണ്. ഇംഗ്ലീഷിൽ ഇതിനെ marketplace എന്ന് പറയും.", "label": "MARKETPLACE"},
+   {"text": "ഒരു വശത്ത് നമ്മൾ കസ്റ്റമേഴ്സ്. മറുവശത്ത് ഹോട്ടലുകൾ. ഇടയിൽ ഭക്ഷണം എത്തിക്കുന്ന ഡെലിവറി പാർട്ണർ."},
+   {"text": "ഈ മൂന്ന് കൂട്ടരെയും ഒരു ആപ്പിൽ ചേർത്തുവെക്കുന്നതാണ് Zomato-യുടെ ജോലി. പണം വരുന്നത് രണ്ട് വശത്തുനിന്നും.", "label": "BOTH SIDES PAY"}]},
+
+  {"type": "talk", "bg": "home", "who": ["raju", "meera"], "props": [{"name": "phone", "title": "ZOMATO", "rows": [["Chicken Biryani", "₹300"], ["Delivery fee", "₹25"], ["Platform fee", "₹14.90"], ["Taxes", "₹18"], ["TOTAL", "₹358"]]}], "lines": [
+   {"text": "ഒരു ഉദാഹരണം എടുക്കാം. വെള്ളിയാഴ്ച രാത്രി രാജു ഹംസ ബിരിയാണി സെന്ററിൽ നിന്ന് ഒരു ₹300 ബിരിയാണി ഓർഡർ ചെയ്യുന്നു.", "label": "₹300 ORDER", "action": "hold"},
+   {"text": "ബില്ലിൽ ബിരിയാണിയുടെ വില കൂടാതെ delivery fee, platform fee, ടാക്സ് എന്നിവയും ഉണ്ട്.", "action": "point"},
+   {"text": "ഈ കണക്കുകൾ ഉദാഹരണം മാത്രമാണ്. ദൂരം, സമയം, നഗരം എന്നിവ അനുസരിച്ച് ഓരോ ഓർഡറിലും ഇത് മാറും.", "sub": "EXAMPLE BILL", "mood": "worried"},
+   {"text": "ഇനി ഈ പണം ആരുടെ കയ്യിലേക്ക് എങ്ങനെ പോകുന്നു എന്ന് നോക്കാം.", "action": "explain"}]},
+
+  {"type": "talk", "bg": "shop", "chapter": "PART 3 • THE RESTAURANT SIDE", "who": ["hamza"], "props": [{"name": "kitchen"}], "lines": [
+   {"text": "ആദ്യം ഹോട്ടലിന്റെ വശം. ഓരോ ഓർഡറിനും ഹംസ Zomato-ക്ക് ഒരു commission കൊടുക്കണം.", "label": "COMMISSION", "action": "explain"},
+   {"text": "എത്ര ശതമാനം എന്ന് Zomato പരസ്യമായി പറയാറില്ല. ഓരോ ഹോട്ടലിനും വ്യത്യസ്തമാണ്.", "sub": "NOT PUBLISHED", "mood": "worried"},
+   {"text": "ഹോട്ടൽ സംഘടനകൾ പറയുന്നത് സാധാരണ പത്ത് മുതൽ മുപ്പത് ശതമാനം വരെ എന്നാണ്.", "label": "10% – 30%", "sub": "SAY RESTAURANT BODIES"},
+   {"text": "വലിയ ചെയിനുകൾക്ക് കുറവ്, ഹംസയെപ്പോലുള്ള ചെറിയ കടകൾക്ക് പലപ്പോഴും കൂടുതൽ.", "mood": "sad", "action": "shrug"}]},
+
+  {"type": "money", "bg": "shop", "who": ["hamza"], "start": "₹300", "end": "₹225", "lines": [
+   {"text": "ഉദാഹരണത്തിന് ഹംസയുടെ commission ഇരുപത്തഞ്ച് ശതമാനം ആണെന്ന് വെക്കുക.", "label": "IF 25%", "mood": "worried"},
+   {"text": "അപ്പോൾ ₹300 ബിരിയാണിയിൽ ₹75 Zomato-ക്ക്. ഹംസയ്ക്ക് കിട്ടുന്നത് ഏകദേശം ₹225.", "label": "₹75 TO ZOMATO", "mood": "sad"},
+   {"text": "ഇതിൽ നിന്നാണ് ചിക്കൻ, അരി, ഗ്യാസ്, പാക്കിങ്, ജോലിക്കാരുടെ ശമ്പളം, കടയുടെ വാടക എല്ലാം കൊടുക്കേണ്ടത്.", "mood": "worried", "action": "facepalm"}]},
+
+  {"type": "talk", "bg": "shop", "who": ["hamza", "raju"], "props": [{"name": "map"}], "lines": [
+   {"text": "2025-ൽ Zomato ഒരു പുതിയ ചാർജ് കൂടി കൊണ്ടുവന്നു. ആറ് കിലോമീറ്ററിൽ കൂടുതൽ ദൂരമുള്ള ഓർഡറുകൾക്ക്.", "label": "6 KM+", "action": "point"},
+   {"text": "അത്തരം ഓർഡറുകൾക്ക് ഹോട്ടലിൽ നിന്ന് ₹40 വരെ അധികം വാങ്ങും.", "label": "₹40 EXTRA", "mood": "angry"},
+   {"text": "എല്ലാം കൂടി commission മുപ്പത് ശതമാനത്തിൽ കൂടില്ല എന്ന് Zomato പറയുന്നു.", "label": "MAX 30%", "action": "explain"},
+   {"text": "പക്ഷേ എല്ലാ ചാർജും കൂട്ടിയാൽ നാൽപ്പത്തഞ്ച് ശതമാനം വരെ എത്തുന്നു എന്നാണ് ചില ഹോട്ടലുകാരുടെ പരാതി.", "label": "UP TO 45%?", "sub": "CLAIM SOME OWNERS", "mood": "angry"}]},
+
+  {"type": "talk", "bg": "shop", "who": ["hamza"], "props": [{"name": "phone", "title": "ZOMATO", "rows": [["Big Burger", "AD"], ["Pizza Hub", "AD"], ["Royal Biryani", "AD"], ["Hamza Biryani", ""]]}], "lines": [
+   {"text": "ഹോട്ടലുകളിൽ നിന്നുള്ള രണ്ടാമത്തെ വരുമാനം പരസ്യമാണ്.", "label": "ADS", "action": "point"},
+   {"text": "ആപ്പ് തുറക്കുമ്പോൾ ആദ്യം കാണുന്ന പല ഹോട്ടലുകളും മുകളിൽ കാണാൻ വേണ്ടി പണം കൊടുക്കുന്നവരാണ്.", "sub": "PAID TO BE ON TOP", "mood": "sly"},
+   {"text": "ഒരു ക്ലിക്കിന് ഏകദേശം അഞ്ച് മുതൽ പതിനഞ്ച് രൂപ വരെ എന്നാണ് റിപ്പോർട്ടുകൾ.", "label": "₹5–15 PER CLICK"},
+   {"text": "പരസ്യം കൊടുത്തില്ലെങ്കിൽ ഹംസയുടെ കട ലിസ്റ്റിന്റെ താഴേക്ക് പോകും. ആരും കാണില്ല.", "mood": "worried", "action": "facepalm"}]},
+
+  {"type": "talk", "bg": "city", "chapter": "PART 4 • THE CUSTOMER SIDE", "who": ["appu"], "props": [{"name": "map"}, {"name": "bike", "text": "FOOD"}], "lines": [
+   {"text": "ഇനി നമ്മൾ കസ്റ്റമേഴ്സിന്റെ വശം. ആദ്യം delivery fee.", "label": "DELIVERY FEE"},
+   {"text": "ഈ പണത്തിന്റെ വലിയ ഭാഗവും ഭക്ഷണം കൊണ്ടുവരുന്ന അപ്പുവിനെപ്പോലുള്ള ഡെലിവറി പാർട്ണർമാർക്കാണ് പോകുന്നത്.", "sub": "MOSTLY TO RIDERS", "action": "point"},
+   {"text": "ദൂരം, മഴ, രാത്രി, ഇൻസെന്റീവുകൾ എന്നിവ അനുസരിച്ചാണ് അപ്പുവിന്റെ വരുമാനം.", "mood": "happy"},
+   {"text": "ഡെലിവറി പാർട്ണർമാർക്ക് കൊടുക്കുന്ന പണമാണ് Zomato-യുടെ ഏറ്റവും വലിയ ചിലവ്.", "label": "BIGGEST COST", "mood": "worried"}]},
+
+  {"type": "money", "bg": "office", "who": ["raju"], "start": "₹2", "end": "₹14.90", "lines": [
+   {"text": "പിന്നെ platform fee. ഇതാണ് ഏറ്റവും രസകരമായ കഥ.", "action": "think"},
+   {"text": "2023 ഓഗസ്റ്റിൽ Zomato ഇത് തുടങ്ങിയത് ഒരു ഓർഡറിന് വെറും രണ്ട് രൂപയ്ക്ക്.", "label": "AUG 2023: ₹2", "mood": "happy"},
+   {"text": "പതുക്കെ പതുക്കെ കൂട്ടി 2026 മാർച്ചിൽ ₹14.90 ആയി. GST വേറെ.", "label": "MAR 2026: ₹14.90", "mood": "shock"},
+   {"text": "Swiggy അവരുടെ platform fee ₹17.58 ആക്കി.", "label": "SWIGGY: ₹17.58", "mood": "shock", "action": "scared"}]},
+
+  {"type": "talk", "bg": "home", "who": ["meera", "raju"], "props": [{"name": "phone", "title": "ORDERS", "rows": [["Order 1", "₹14.90"], ["Order 2", "₹14.90"], ["Order 3", "₹14.90"], ["Order 4", "₹14.90"], ["CRORES OF ORDERS", "₹₹₹"]]}], "lines": [
+   {"text": "മീര ചോദിച്ചു, പതിനഞ്ച് രൂപ അല്ലേ ഉള്ളൂ? അതിൽ എന്ത് വലിയ കാര്യം?", "action": "shrug"},
+   {"text": "പക്ഷേ ഈ ചെറിയ fee കൊണ്ട് മാത്രം 2023 മുതൽ Zomato ഏകദേശം ₹995 കോടി ഉണ്ടാക്കി എന്നാണ് കണക്ക്.", "label": "≈ ₹995 CRORE", "mood": "shock"},
+   {"text": "ഈ fee-ക്ക് പ്രത്യേക ചിലവ് ഇല്ലാത്തതിനാൽ ഇതിന്റെ ഭൂരിഭാഗവും നേരിട്ട് വരുമാനമാണ്.", "action": "explain"},
+   {"text": "അതിന് പുറമേ cash on delivery തിരഞ്ഞെടുക്കുന്ന ചിലരിൽ നിന്ന് ₹21 വരെ അധിക ചാർജും.", "label": "COD FEE ₹21", "mood": "worried"}]},
+
+  {"type": "talk", "bg": "home", "who": ["raju"], "props": [{"name": "phone", "title": "ZOMATO GOLD", "rows": [["3 months", "₹30"], ["Free delivery", "₹99+"], ["Extra offers", "YES"]]}], "lines": [
+   {"text": "മൂന്നാമത്തേത് Zomato Gold എന്ന membership. Swiggy-ക്ക് ഇതുപോലെ Swiggy One ഉണ്ട്.", "label": "MEMBERSHIP"},
+   {"text": "ചില ഓഫറുകളിൽ മൂന്ന് മാസത്തെ Gold വെറും ₹30-ന് കിട്ടും. ₹99-ന് മുകളിലുള്ള ഓർഡറുകൾക്ക് ഫ്രീ ഡെലിവറി.", "label": "₹30 / 3 MONTHS", "mood": "happy"},
+   {"text": "ഇത്ര കുറഞ്ഞ വിലയ്ക്ക് എന്തിന്? കാരണം Gold ഉള്ളവർ കൂടുതൽ തവണ ഓർഡർ ചെയ്യും.", "label": "MORE ORDERS", "action": "think"},
+   {"text": "Membership-ന്റെ ലക്ഷ്യം ലാഭമല്ല. നമ്മളെ മറ്റ് ആപ്പിലേക്ക് പോകാതെ പിടിച്ചു നിർത്തലാണ്.", "sub": "KEEP YOU LOYAL", "mood": "sly", "action": "explain"}]},
+
+  {"type": "list", "bg": "spot", "who": ["raju"], "items": ["Restaurant commission", "Ads from restaurants", "Delivery + platform fee", "Gold membership"], "lines": [
+   {"text": "അപ്പോൾ ചുരുക്കി പറഞ്ഞാൽ Zomato-യുടെ ഭക്ഷണ ബിസിനസ്സിന് നാല് പ്രധാന വരുമാന വഴികൾ."},
+   {"text": "ഹോട്ടലുകളിൽ നിന്ന് commission, ഹോട്ടലുകളിൽ നിന്ന് പരസ്യ പണം."},
+   {"text": "നമ്മളിൽ നിന്ന് delivery fee-യും platform fee-യും, പിന്നെ Gold membership."},
+   {"text": "പക്ഷേ ഇതിൽ നിന്ന് എത്ര ബാക്കി? അതാണ് ശരിക്കുള്ള ചോദ്യം."}]},
+
+  {"type": "money", "bg": "office", "chapter": "PART 5 • ₹100 BREAKDOWN", "who": ["raju"], "start": "₹100", "end": "₹34", "lines": [
+   {"text": "2026 ജൂലൈ മുതൽ സെപ്റ്റംബർ വരെയുള്ള Zomato-യുടെ സ്വന്തം കണക്കുകൾ വെച്ച് ഒരു ലളിതമായ കണക്ക് നോക്കാം.", "sub": "JUL–SEP 2026 DATA", "action": "explain"},
+   {"text": "Zomato വഴി ₹100-ന്റെ ഭക്ഷണം വിൽക്കുമ്പോൾ, എല്ലാ fee-കളും commission-ഉം പരസ്യവും ചേർത്ത് Zomato-യുടെ വരുമാനം ഏകദേശം ₹34.", "label": "₹34 REVENUE"},
+   {"text": "ബാക്കി ₹66 ഹോട്ടലിനും മറ്റ് ചിലവുകൾക്കുമാണ്.", "mood": "happy", "action": "point"}]},
+
+  {"type": "money", "bg": "office", "who": ["raju"], "start": "₹34", "end": "₹10.30", "lines": [
+   {"text": "പക്ഷേ ആ ₹34-ൽ നിന്ന് ഡെലിവറി പാർട്ണർക്ക് പണം കൊടുക്കണം.", "label": "RIDER PAYOUT", "mood": "worried"},
+   {"text": "ഡിസ്കൗണ്ടുകൾ, പേയ്മെന്റ് ചാർജ്, കസ്റ്റമർ സപ്പോർട്ട്, റീഫണ്ട് എന്നിവയ്ക്കും ചിലവുണ്ട്.", "sub": "DISCOUNTS, REFUNDS", "mood": "worried"},
+   {"text": "ഇതെല്ലാം കഴിഞ്ഞ് ഒരു ഓർഡറിൽ നിന്ന് ബാക്കി ഏകദേശം ₹10.30. ഇതിനെ contribution എന്ന് പറയും.", "label": "₹10.30 LEFT", "mood": "shock"}]},
+
+  {"type": "money", "bg": "spot", "who": ["raju"], "start": "₹10.30", "end": "₹5.50", "lines": [
+   {"text": "ഇനി ഓഫീസ്, ജീവനക്കാരുടെ ശമ്പളം, ടെക്നോളജി, ടിവി പരസ്യങ്ങൾ എന്നിവയുടെ ചിലവ്.", "label": "SALARY, TECH, ADS", "mood": "worried"},
+   {"text": "അതും കഴിഞ്ഞാൽ ₹100-ൽ ബാക്കി വെറും ₹5.50!", "label": "₹5.50 LEFT", "mood": "shock", "action": "scared"},
+   {"text": "അതായത് രാജുവിന്റെ ₹300 ബിരിയാണിയിൽ Zomato-ക്ക് ബാക്കി ഏകദേശം പതിനാറ് രൂപ മാത്രം.", "label": "₹300 → ≈ ₹16", "mood": "shock"},
+   {"text": "ഇത് ടാക്സിനും മറ്റ് ചിലവുകൾക്കും മുൻപുള്ള കണക്കാണ്. യഥാർത്ഥ അറ്റാദായം ഇതിലും കുറയാം.", "sub": "BEFORE TAX", "action": "explain"}]},
+
+  {"type": "queue", "bg": "city", "who": ["boss"], "sign": "ZOMATO", "props": [{"name": "coins"}], "lines": [
+   {"text": "അപ്പോൾ ഒരു ഓർഡറിൽ ലാഭം ചെറുത്. പക്ഷേ രഹസ്യം എണ്ണത്തിലാണ്.", "label": "THE SECRET: SCALE"},
+   {"text": "ഓരോ മാസവും രണ്ടരക്കോടിയിലധികം ആളുകൾ Zomato ഉപയോഗിക്കുന്നു. മൂന്ന് ലക്ഷത്തിലധികം ഹോട്ടലുകൾ ആപ്പിലുണ്ട്.", "label": "2.7 CRORE USERS", "sub": "3.28 LAKH RESTAURANTS"},
+   {"text": "ചെറിയ ലാഭം കോടിക്കണക്കിന് ഓർഡറുകൾ കൊണ്ട് ഗുണിക്കുമ്പോൾ വലിയ തുകയാകും.", "action": "explain"},
+   {"text": "2026 ജനുവരി–മാർച്ച് മൂന്ന് മാസം കൊണ്ട് മാത്രം ഭക്ഷണ ഡെലിവറിയിൽ നിന്ന് ₹532 കോടി ഇങ്ങനെ ബാക്കിയായി.", "label": "₹532 CRORE", "sub": "IN 3 MONTHS"}]},
+
+  {"type": "talk", "bg": "shop", "chapter": "PART 6 • THE HIDDEN COST", "who": ["hamza", "raju"], "props": [{"name": "bill", "title": "SAME DISH", "rows": [["Dine-in menu", "₹419"], ["On the app", "₹459"], ["DIFFERENCE", "₹40"]]}], "lines": [
+   {"text": "ഇനി നമ്മൾ ശ്രദ്ധിക്കാത്ത ഒരു കാര്യം. ആപ്പിലെ വിലയും ഹോട്ടലിലെ മെനു വിലയും പലപ്പോഴും ഒന്നല്ല.", "label": "APP PRICE ≠ MENU", "mood": "shock"},
+   {"text": "ഒരു ഹോട്ടൽ ചെയിനിൽ ചിക്കൻ ഫ്രൈഡ് റൈസ് ഹോട്ടലിൽ ₹419. അതേ ഭക്ഷണം ആപ്പിൽ ₹459.", "label": "₹419 VS ₹459", "action": "point"},
+   {"text": "ഒരു സർവേയിൽ എൺപത് ശതമാനം ഹോട്ടലുകളും ആപ്പിൽ കൂടുതൽ വില ഇടുന്നതായി കണ്ടെത്തി. ശരാശരി ഏകദേശം പത്ത് ശതമാനം കൂടുതൽ.", "label": "80% CHARGE MORE", "sub": "≈ 10% HIGHER"},
+   {"text": "കാരണം commission-ന്റെ ഭാരം ഹോട്ടലുകൾ പതുക്കെ നമ്മുടെ മേൽ ഇടുന്നു.", "mood": "worried", "action": "shrug"}]},
+
+  {"type": "talk", "bg": "office", "who": ["hamza"], "props": [{"name": "laptop", "text": "CCI CASE"}], "lines": [
+   {"text": "ഈ വിഷയം ഇന്ത്യയുടെ മത്സര കമ്മീഷൻ, CCI-യുടെ മുന്നിലും എത്തി.", "label": "CCI CASE"},
+   {"text": "2021-ൽ ഹോട്ടലുകളുടെ സംഘടന NRAI, Zomato-ക്കും Swiggy-ക്കും എതിരെ പരാതി നൽകി.", "sub": "NRAI COMPLAINT 2021"},
+   {"text": "മറ്റ് ആപ്പുകളിലോ സ്വന്തം വെബ്സൈറ്റിലോ കുറഞ്ഞ വില കൊടുക്കാൻ പാടില്ല എന്ന price parity നിബന്ധനയാണ് പ്രധാന ആരോപണം.", "label": "PRICE PARITY", "mood": "angry"},
+   {"text": "2022-ൽ CCI അന്വേഷണത്തിന് ഉത്തരവിട്ടു. അന്തിമ വിധി ഇപ്പോഴും വന്നിട്ടില്ല. ഇവ ആരോപണങ്ങൾ മാത്രമാണ്.", "sub": "FINAL ORDER PENDING", "action": "explain"}]},
+
+  {"type": "talk", "bg": "city", "chapter": "PART 7 • BEYOND FOOD", "who": ["raju"], "props": [{"name": "tower", "text": "ETERNAL"}], "lines": [
+   {"text": "2025-ൽ Zomato കമ്പനി അതിന്റെ പേര് Eternal എന്ന് മാറ്റി. കാരണം ഇന്ന് അത് ഭക്ഷണം മാത്രമല്ല.", "label": "2025: ETERNAL"},
+   {"text": "പത്ത് മിനിറ്റിൽ സാധനങ്ങൾ എത്തിക്കുന്ന Blinkit, ഹോട്ടലുകൾക്ക് സാധനങ്ങൾ വിൽക്കുന്ന Hyperpure.", "label": "BLINKIT", "sub": "HYPERPURE"},
+   {"text": "പിന്നെ സിനിമ, ഇവന്റ്, ഹോട്ടൽ ബുക്കിംഗിനായി District. ഇവയെല്ലാം ഇപ്പോൾ ഒരു കമ്പനിയുടെ കീഴിൽ.", "label": "DISTRICT"},
+   {"text": "Swiggy-ക്കും ഇതുപോലെ Instamart, Dineout എന്നിവയുണ്ട്.", "sub": "SWIGGY: INSTAMART", "action": "explain"}]},
+
+  {"type": "talk", "bg": "office", "who": ["raju", "meera"], "props": [{"name": "chart_up"}], "lines": [
+   {"text": "മീര ചോദിച്ചു, അപ്പോൾ ₹54,364 കോടി വരുമാനം എങ്ങനെ? ഭക്ഷണത്തിൽ നിന്ന് ഇത്ര കിട്ടില്ലല്ലോ?", "action": "think"},
+   {"text": "ശരിയാണ്. ഈ വലിയ വരുമാനത്തിന്റെ ഭൂരിഭാഗവും Blinkit-ൽ നിന്നാണ്.", "label": "MOSTLY BLINKIT", "action": "explain"},
+   {"text": "Blinkit ഇപ്പോൾ സാധനങ്ങൾ സ്വന്തമായി വാങ്ങി വിൽക്കുന്നു. അതിനാൽ വിറ്റ സാധനത്തിന്റെ മുഴുവൻ വിലയും വരുമാനമായി കണക്കാക്കും.", "label": "INVENTORY MODEL"},
+   {"text": "മുൻപ് commission മാത്രമേ വരുമാനമായി എണ്ണിയിരുന്നുള്ളൂ. അതുകൊണ്ടാണ് വരുമാനം പെട്ടെന്ന് ഇത്ര വലുതായി കാണുന്നത്.", "sub": "ACCOUNTING CHANGE", "mood": "shock"}]},
+
+  {"type": "compare", "bg": "office", "chapter": "PART 8 • ZOMATO VS SWIGGY", "who": ["raju"], "left": {"title": "ETERNAL FY26", "value": "₹366 Cr profit"}, "right": {"title": "SWIGGY FY26", "value": "₹4,154 Cr loss"}, "lines": [
+   {"text": "ഇനി രണ്ട് കമ്പനികളെയും താരതമ്യം ചെയ്യാം. 2025–26 സാമ്പത്തിക വർഷം.", "action": "point"},
+   {"text": "Zomato-യുടെ Eternal: വരുമാനം ₹54,364 കോടി, ലാഭം ₹366 കോടി.", "action": "explain"},
+   {"text": "Swiggy: വരുമാനം ₹23,053 കോടി. പക്ഷേ നഷ്ടം ₹4,154 കോടി!", "mood": "shock", "action": "scared"}]},
+
+  {"type": "talk", "bg": "office", "who": ["meera", "raju"], "props": [{"name": "chart_down"}], "lines": [
+   {"text": "അപ്പോൾ Swiggy-യുടെ ഭക്ഷണ ബിസിനസ് നഷ്ടത്തിലാണോ? അല്ല!", "mood": "worried", "action": "think"},
+   {"text": "Swiggy-യുടെ ഭക്ഷണ ഡെലിവറി 2025–26-ൽ ₹1,041 കോടി ലാഭം ഉണ്ടാക്കി.", "label": "FOOD: ₹1,041 CR", "sub": "PROFIT", "action": "explain"},
+   {"text": "പക്ഷേ Instamart മാത്രം ₹3,835 കോടി നഷ്ടം ഉണ്ടാക്കി.", "label": "INSTAMART LOSS", "sub": "₹3,835 CRORE", "mood": "shock"},
+   {"text": "ഇരു കമ്പനികളും ഭക്ഷണത്തിൽ നിന്നുള്ള ലാഭം പത്ത് മിനിറ്റ് ഡെലിവറി യുദ്ധത്തിൽ ചിലവാക്കുകയാണ്.", "label": "THE 10-MIN WAR", "action": "explain"}]},
+
+  {"type": "flow", "bg": "board", "who": ["boss"], "from": "FOOD PROFIT", "mid": "COMPANY", "to": "QUICK COMMERCE", "lines": [
+   {"text": "ഇതാണ് വലിയ ചിത്രം. ഭക്ഷണ ഡെലിവറി ഇപ്പോൾ ഒരു പണ യന്ത്രം പോലെ സ്ഥിരമായി ലാഭം തരുന്നു."},
+   {"text": "ആ പണം കൊണ്ട് അവർ പലചരക്ക്, ഇലക്ട്രോണിക്സ്, എല്ലാം പത്ത് മിനിറ്റിൽ എത്തിക്കാനുള്ള ഓട്ടത്തിലാണ്.", "label": "THE NEXT BATTLE"},
+   {"text": "ആര് ഈ ഓട്ടം ജയിക്കുന്നോ, അവരായിരിക്കും അടുത്ത പത്ത് വർഷം ഇന്ത്യയുടെ ഷോപ്പിംഗ് നിയന്ത്രിക്കുന്നത്."}]},
+
+  {"type": "list", "bg": "spot", "chapter": "LESSONS", "who": ["raju"], "items": ["Check the full bill", "App price can be higher", "Small orders cost more", "Buy membership only if used"], "lines": [
+   {"text": "അപ്പോൾ നമ്മൾ എന്ത് പഠിച്ചു? ഒന്ന്, ഭക്ഷണ വില മാത്രമല്ല, ബില്ല് മുഴുവൻ നോക്കുക."},
+   {"text": "രണ്ട്, ആപ്പിലെ വില ഹോട്ടലിലെ വിലയേക്കാൾ കൂടുതലാകാം. വലിയ ഓർഡറുകൾക്ക് താരതമ്യം ചെയ്യുക."},
+   {"text": "മൂന്ന്, ചെറിയ ഓർഡറുകൾക്ക് fee-കൾ കാരണം ചിലവ് കൂടുതലാണ്."},
+   {"text": "നാല്, membership ശരിക്കും ഉപയോഗിക്കുമെങ്കിൽ മാത്രം എടുക്കുക."}]},
+
+  {"type": "talk", "bg": "home", "who": ["raju", "meera"], "props": [{"name": "biryani"}], "lines": [
+   {"text": "രാജു ചിരിച്ചു. ഇനി ബിരിയാണി കഴിക്കുമ്പോൾ ആ പതിനാറ് രൂപ ഓർമ്മ വരും!", "mood": "happy", "action": "cheer"},
+   {"text": "നിങ്ങൾ കൂടുതൽ ഉപയോഗിക്കുന്നത് Zomato ആണോ Swiggy ആണോ? എന്തുകൊണ്ട്? കമന്റിൽ പറയൂ.", "label": "ZOMATO OR SWIGGY?", "action": "point"}]}
+ ]
+}
