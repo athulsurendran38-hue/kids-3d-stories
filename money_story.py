@@ -141,9 +141,18 @@ explain, shrug, cheer, think, scared, facepalm, hold.
 CAST: 2-4 generic characters with ids and roles. roles: hero (common man), villain (a cheat — only in fraud stories;
 otherwise use it for a smart businessman/owner), friend, woman, elder. Give each a Malayalam name.
 
+TITLE RULES (for clicks, but never a lie — the video must deliver what the title promises):
+- Malayalam with the company name and key English words, 50-80 characters.
+- Use a curiosity gap or a surprising number from the facts: "₹100-ൽ Zomato-ക്ക് ₹5.50 മാത്രം? 😳 | ...",
+  "Jio ഫ്രീ ഡാറ്റ കൊടുത്തിട്ടും എങ്ങനെ കോടികൾ? 🤯", "നിങ്ങൾ അറിയാത്ത ... രഹസ്യം".
+- No ALL-CAPS whole title, no fake claims, no words like "shocking" without a real fact behind it.
+
 Reply with ONLY JSON:
-{{"title": "Malayalam title", "title_en": "English title", "yt_title": "catchy YouTube title in Malayalam with English keywords, max 90 chars",
+{{"title": "Malayalam title", "title_en": "English title", "yt_title": "your best YouTube title (see TITLE RULES)",
+"yt_titles": ["3 different title options following TITLE RULES"],
 "description": "3-5 line Malayalam+English description with 5 hashtags", "tags": ["..."], "thumbnail_text": "max 3 English words in CAPS, e.g. ₹300 → ₹45?",
+"thumb_lines": ["line 1: the shocking number or claim, max 14 characters, e.g. ₹100 → ₹5.50", "line 2: max 3 English words in CAPS that create curiosity, e.g. THE REAL TRUTH"],
+"thumb_prop": "one of: money, phone, tower", "thumb_brand": "company name in CAPS for the phone/tower, max 10 letters",
 "short_title": "title for the Short with #Shorts",
 "cast": [{{"id": "raju", "name": "രാജു", "role": "hero"}}, ...],
 "scenes": [{{"type": "hook", "bg": "spot", "chapter": "THE HOOK", "who": ["raju"], "props": [{{"name": "biryani"}}], "lines": [{{"text": "...", "label": "₹300 ORDER", "sub": "WHO GETS WHAT?", "mood": "shock", "action": "think"}}, ...]}}, ...]}}"""
@@ -298,7 +307,7 @@ def _has_panel(sc): return any(p["name"] in PANELS + ("tower",) for p in sc.get(
 
 
 def validate(st):
-    cast = [c for c in st.get("cast", []) if c.get("id")][:4]
+    cast = [c for c in st.get("cast", []) if c.get("id")][:5]
     if not cast: cast = [{"id": "hero", "name": "രാജു", "role": "hero"}]
     for c in cast:
         c["role"] = c.get("role") if c.get("role") in ROLES else "friend"
@@ -342,6 +351,10 @@ def validate(st):
     st.setdefault("title_en", "Money story"); st.setdefault("title", st["title_en"])
     st["thumbnail_text"] = _s(st.get("thumbnail_text"), 22).upper() or scenes[0]["lines"][0]["label"] or "MONEY TRAP"
     st.setdefault("yt_title", st["title"]); st.setdefault("short_title", st["title"] + " #Shorts")
+    st["yt_titles"] = [_s(t, 100) for t in (st.get("yt_titles") or []) if _s(t, 100)][:3] or [st["yt_title"]]
+    st["thumb_lines"] = [_s(t, 18) for t in (st.get("thumb_lines") or []) if _s(t, 18)][:2]
+    st["thumb_prop"] = st.get("thumb_prop") if st.get("thumb_prop") in ("money", "phone", "tower") else ""
+    st["thumb_brand"] = _s(st.get("thumb_brand"), 12).upper()
     st.setdefault("description", ""); st.setdefault("tags", ["malayalam", "money", "finance malayalam", "scam"])
 
 
@@ -576,12 +589,13 @@ def caption_img(txt, size):
 
 
 # =========================================================== 4. cast + scene layouts
-LOOKS = {"hero": dict(shirt=(245, 245, 245), pants=(40, 160, 150)),
-         "villain": dict(shirt=None, pants=(40, 40, 50), suit=(45, 50, 70), glasses=True, tie=(210, 40, 50)),
-         "friend": dict(shirt=(214, 70, 60), pants=(50, 50, 70), mustache=True),
-         "woman": dict(shirt=(240, 140, 60), pants=(240, 140, 60), female=True),
-         "elder": dict(shirt=(250, 250, 250), pants=(250, 250, 250), white_hair=True, mustache=True, glasses=True)}
-CROWD = [Guy(c, (40, 60, 120)) for c in ((70, 120, 230), (60, 110, 215), (80, 130, 240), (65, 115, 225), (75, 125, 235), (90, 140, 245))]
+LOOKS = {"hero": dict(shirt=(245, 245, 245), pants=(40, 160, 150), skin=(200, 140, 100)),
+         "villain": dict(shirt=None, pants=(40, 40, 50), suit=(45, 50, 70), glasses=True, tie=(210, 40, 50), skin=(222, 170, 130)),
+         "friend": dict(shirt=(214, 70, 60), pants=(50, 50, 70), mustache=True, skin=(176, 118, 80)),
+         "woman": dict(shirt=(240, 140, 60), pants=(240, 140, 60), female=True, skin=(214, 160, 120)),
+         "elder": dict(shirt=(250, 250, 250), pants=(250, 250, 250), white_hair=True, mustache=True, glasses=True, skin=(190, 132, 95))}
+CROWD = [Guy(c, (40, 60, 120), skin=sk) for c, sk in zip( ((70, 120, 230), (60, 110, 215), (80, 130, 240), (65, 115, 225), (75, 125, 235), (90, 140, 245)),
+                   ((200, 140, 100), (176, 118, 80), (222, 170, 130), (190, 132, 95), (214, 160, 120), (168, 110, 75)))]
 
 
 def make_cast(story):
@@ -970,15 +984,93 @@ def render_short(story, scenes, cast, total, out_silent):
     enc.stdin.close(); enc.wait()
 
 
+THUMB_STYLES = [((255, 214, 0), (255, 120, 0)), ((255, 60, 60), (120, 0, 30)), ((40, 200, 120), (0, 90, 60)), ((60, 150, 255), (20, 30, 120))]
+
+
+def _burst(c1, c2, seed):
+    """bright radial-burst background, the classic high-CTR thumbnail look."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    cx, cy = W * 0.30, H * 0.55
+    ang = np.arctan2(yy - cy, xx - cx); r = np.hypot(xx - cx, yy - cy) / 1400
+    rays = (np.sin(ang * 18 + seed) > 0).astype(np.float32)
+    t = np.clip(r, 0, 1)[..., None]
+    base = np.array(c1, np.float32) * (1 - t) + np.array(c2, np.float32) * t
+    img = base * (0.86 + 0.14 * rays[..., None])
+    vig = np.clip(1.15 - r * 0.6, 0.55, 1)[..., None]
+    return np.clip(img * vig, 0, 255).astype(np.uint8)
+
+
+def _big_text(txt, size, fill, stroke=(0, 0, 0), sw=14, maxw=1050):
+    f = ImageFont.truetype(ml_font_path() if re.search("[\u0D00-\u0D7F]", txt) else FB, size)
+    while f.getlength(txt) > maxw and size > 60:
+        size -= 6; f = ImageFont.truetype(f.path, size)
+    bb = f.getbbox(txt, stroke_width=sw)
+    im = Image.new("RGBA", (bb[2] - bb[0] + 20, bb[3] - bb[1] + 20), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.text((10 - bb[0] + 6, 10 - bb[1] + 8), txt, font=f, fill=(0, 0, 0, 160), stroke_width=sw, stroke_fill=(0, 0, 0, 160))  # drop shadow
+    d.text((10 - bb[0], 10 - bb[1]), txt, font=f, fill=fill, stroke_width=sw, stroke_fill=stroke)
+    a = np.asarray(im); return a[..., :3].copy(), a[..., 3].copy()
+
+
+def _arrow(img, a, b, col, th, outline=None):
+    ang = math.atan2(b[1] - a[1], b[0] - a[0]); hl = th * 2.6
+    base = (b[0] - math.cos(ang) * hl, b[1] - math.sin(ang) * hl)
+    head = [b, (base[0] + math.sin(ang) * hl * 0.8, base[1] - math.cos(ang) * hl * 0.8),
+            (base[0] - math.sin(ang) * hl * 0.8, base[1] + math.cos(ang) * hl * 0.8)]
+    if outline:
+        stick.line(img, a, base, outline, th + 16)
+        o = [(x + (x - b[0]) * 0.0, y) for x, y in head]
+        cx, cy = sum(x for x, _ in head) / 3, sum(y for _, y in head) / 3
+        stick.poly(img, [(cx + (x - cx) * 1.25, cy + (y - cy) * 1.25) for x, y in head], outline)
+    stick.line(img, a, base, col, th); stick.poly(img, head, col)
+
+
 def thumbnail(story, cast, path):
-    img = back("spot").copy()
+    """Bright burst background, huge shocked face, 2 lines of giant text, red arrow + circle: built for clicks."""
+    seed = sum(map(ord, story.get("title_en", "x")))
+    c1, c2 = THUMB_STYLES[seed % len(THUMB_STYLES)]
+    img = _burst(c1, c2, seed % 7)
     hero = next(c["id"] for c in story["cast"] if c["role"] == "hero")
     villain = next((c["id"] for c in story["cast"] if c["role"] == "villain"), None)
-    cast[hero].draw(img, 520, 1000, 2.6, 0.2, mood="shock", arms="scared")
-    if villain: cast[villain].draw(img, 1550, 1000, 2.2, 0.2, mood="sly", arms="hips", face=-1)
-    blit(img, text_img(story["thumbnail_text"], 150, WHITE, box=RED, radius=30, maxw=1100), 1180 if not villain else 1000, 330)
+    lines = [l for l in (story.get("thumb_lines") or []) if l][:2] or [story["thumbnail_text"]]
+    prop = story.get("thumb_prop") or ("money" if any(ch in "".join(lines) for ch in "₹%") else "")
+    # prop behind the text side
+    if prop == "tower" and story.get("thumb_brand"):
+        stick.tower(img, 1650, 1080, story["thumb_brand"])
+    elif prop == "phone":
+        stick.phone(img, 1700, 820, 99, story.get("thumb_brand") or "APP", [["Order", "₹300"], ["Fees", "₹58"], ["TOTAL", "₹358"]], s=0.95)
+    elif prop == "money":
+        for i, x in enumerate((1460, 1640, 1820)): money(img, x, 1060, 9 - i * 2, 1.5)
+    # huge shocked hero, cropped at the bottom like a close-up
+    cast[hero].draw(img, 430, 1500, 4.6, 0.2, mood="shock", arms="scared")
+    for k, (dx, dy) in enumerate(((-150, -880), (150, -900), (190, -780))):     # sweat drops
+        x, y = 430 + dx, 1500 + dy
+        stick.poly(img, [(x, y - 34), (x - 16, y), (x + 16, y)], (120, 200, 255)); stick.circle(img, (x, y + 4), 16, (120, 200, 255))
+    if villain and prop not in ("tower", "phone"):
+        cast[villain].draw(img, 1760, 1180, 2.0, 0.2, mood="sly", arms="hips", face=-1)
+    # giant text: line 1 white (an arrow "→" is drawn, fonts don't have it), line 2 yellow on a red box
+    parts = [x.strip() for x in lines[0].split("→")] if "→" in lines[0] else [lines[0]]
+    imgs = [_big_text(x, 190, (255, 255, 255), maxw=1050 // len(parts)) for x in parts]
+    gap = 170 if len(parts) > 1 else 0
+    total = sum(i[1].shape[1] for i in imgs) + gap * (len(parts) - 1)
+    x, cy1 = 1250 - total / 2, 290
+    h1 = max(i[1].shape[0] for i in imgs)
+    for k, ti in enumerate(imgs):
+        w_ = ti[1].shape[1]; blit(img, ti, x + w_ / 2, cy1)
+        x += w_
+        if k < len(imgs) - 1:
+            _arrow(img, (x + 14, cy1 + 2), (x + gap - 8, cy1 + 2), (255, 230, 0), 22, outline=(0, 0, 0))
+            x += gap
+    stick.ellipse(img, (1250, cy1), (total / 2 + 70, h1 / 2 + 40), -3, 0, 360, (230, 20, 30), 12)
+    if len(lines) > 1:
+        t2 = text_img(lines[1], 110, (255, 230, 0), box=(214, 30, 40), radius=26, pad=(34, 14), stroke=6, scol=(0, 0, 0))
+        blit(img, t2, 1250, 530)
+    # big red arrow pointing at the shocked face
+    _arrow(img, (1080, 770), (700, 640), (230, 20, 30), 34, outline=(255, 255, 255))
+    # thin white frame
+    cv2.rectangle(img, (0, 0), (W - 1, H - 1), (255, 255, 255), 14)
     small = cv2.resize(img, (1280, 720), interpolation=cv2.INTER_AREA)
-    Image.fromarray(small).save(path, quality=92)
+    Image.fromarray(small).save(path, quality=93)
 
 
 def mux(silent, wav, out):
@@ -1019,7 +1111,7 @@ def deliver(story, long_mp4, short_mp4, thumb):
     link = (base + long_mp4.name) if base else "(not uploaded: GH_TOKEN missing)"
     tg("sendMessage", {"chat_id": chat, "disable_web_page_preview": "true", "text": (
         f"📺 TODAY'S VIDEO ({probe_dur(long_mp4) / 60:.1f} min)\n⬇️ Download: {link}\n\n"
-        f"🎬 TITLE (copy):\n{story['yt_title']}\n\n📝 DESCRIPTION (copy):\n{story['description']}\n\n"
+        f"🎬 TITLE (copy one):\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(story.get('yt_titles') or [story['yt_title']])) + f"\n\n📝 DESCRIPTION (copy):\n{story['description']}\n\n"
         f"🏷 TAGS (copy):\n{', '.join(story.get('tags', []))}\n\n🎙 Voice: {story.get('_voice', '')}\n\n"
         "✅ On YouTube choose: No, it's not made for kids. Tick 'Altered or synthetic content: No' only if true — "
         "the characters are cartoons, so this is usually not needed.\n"
