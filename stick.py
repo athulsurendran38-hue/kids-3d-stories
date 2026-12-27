@@ -47,28 +47,69 @@ def pop(x):                                    # back-out: 0 -> overshoot -> 1
 
 
 # ------------------------------------------------------------------ text
+ML = None
+for _pat in ["fonts/*Malayalam*Bold*.ttf", "/usr/share/fonts/truetype/noto/NotoSansMalayalam-Bold.ttf",
+             "/usr/share/fonts/truetype/noto/NotoSansMalayalam*Bold*.ttf", "/usr/share/fonts/**/*Malayalam*Bold*.ttf",
+             "/usr/share/fonts/**/*Malayalam*.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"]:
+    try: ML = _pick_font([_pat]); break
+    except SystemExit: pass
+_MLCH = lambda c: "\u0d00" <= c <= "\u0d7f" or c in "\u200c\u200d"
+
+
+@functools.lru_cache(4096)
+def _font(path, size): return ImageFont.truetype(path, size)
+
+
+def runs(txt, base=FB):
+    """Split text into (piece, font) runs: Malayalam letters use the Malayalam font, the rest the base font."""
+    out = []
+    for c in txt:
+        if c.isspace() and out: out[-1][0].append(c); continue
+        f = ML if (ML and _MLCH(c)) else base
+        if out and out[-1][1] == f: out[-1][0].append(c)
+        else: out.append([[c], f])
+    return [("".join(p), f) for p, f in out]
+
+
+def mixed_len(txt, size, base=FB, stroke=0):
+    return sum(_font(f, size).getlength(p) for p, f in runs(txt, base)) + 2 * stroke
+
+
+def mixed_metrics(txt, size, base=FB):
+    fs = {f for _, f in runs(txt, base)} | {base}
+    return max(_font(f, size).getmetrics()[0] for f in fs), max(_font(f, size).getmetrics()[1] for f in fs)
+
+
+def draw_mixed(d, x, baseline, txt, size, base=FB, **kw):
+    """Draw mixed Malayalam/English text left-to-right on one baseline (no boxes for missing letters)."""
+    for p, f in runs(txt, base):
+        ft = _font(f, size); d.text((x, baseline), p, font=ft, anchor="ls", **kw); x += ft.getlength(p)
+    return x
+
+
 @functools.lru_cache(None)
 def text_img(txt, size, col=(255, 255, 255), font=FB, stroke=0, scol=INK, box=None, pad=(26, 12), radius=14, maxw=None):
-    f = ImageFont.truetype(font, size)
+    txt = str(txt)
+    if ML and font == ML: font = FB          # Malayalam font is picked per letter now
     lines = [txt]
     if maxw:
         words, lines, cur = txt.split(), [], ""
         for w_ in words:
             test = (cur + " " + w_).strip()
-            if f.getlength(test) > maxw and cur: lines.append(cur); cur = w_
+            if mixed_len(test, size, font) > maxw and cur: lines.append(cur); cur = w_
             else: cur = test
         lines.append(cur)
-    asc, desc = f.getmetrics(); lh = asc + desc
-    tw = int(max(f.getlength(l) for l in lines)) + 2 * stroke
+    asc, desc = mixed_metrics(txt, size, font); lh = asc + desc
+    tw = int(max(mixed_len(l, size, font) for l in lines)) + 2 * stroke
     th = lh * len(lines) + 2 * stroke
     bw, bh = (tw + 2 * pad[0], th + 2 * pad[1]) if box else (tw, th)
     im = Image.new("RGBA", (bw + 4, bh + 4), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if box: d.rounded_rectangle([0, 0, bw, bh], radius=radius, fill=box)
     ox, oy = (pad[0], pad[1]) if box else (0, 0)
     for i, l in enumerate(lines):
-        lw = f.getlength(l)
-        d.text((ox + stroke + (tw - 2 * stroke - lw) / 2, oy + stroke + i * lh), l, font=f, fill=col,
-               stroke_width=stroke, stroke_fill=scol)
+        lw = mixed_len(l, size, font)
+        draw_mixed(d, ox + stroke + (tw - 2 * stroke - lw) / 2, oy + stroke + i * lh + asc, l, size, font,
+                   fill=col, stroke_width=stroke, stroke_fill=scol)
     a = np.asarray(im)
     return a[..., :3].copy(), a[..., 3].copy()
 
