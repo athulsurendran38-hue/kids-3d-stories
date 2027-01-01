@@ -53,6 +53,12 @@ for _pat in ["fonts/*Malayalam*Bold*.ttf", "/usr/share/fonts/truetype/noto/NotoS
              "/usr/share/fonts/**/*Malayalam*.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"]:
     try: ML = _pick_font([_pat]); break
     except SystemExit: pass
+SYM = None
+for _pat in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+             "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", "/usr/share/fonts/**/DejaVuSans-Bold.ttf"]:
+    try: SYM = _pick_font([_pat]); break
+    except SystemExit: pass
+_SYMCH = set("→←↑↓↗↘⇒•✓✔✗✘×÷≈≠≤≥▶▲▼★")      # not in Poppins: drawn with a symbol font instead of showing a box
 _MLCH = lambda c: "\u0d00" <= c <= "\u0d7f" or c in "\u200c\u200d"
 
 
@@ -65,7 +71,7 @@ def runs(txt, base=FB):
     out = []
     for c in txt:
         if c.isspace() and out: out[-1][0].append(c); continue
-        f = ML if (ML and _MLCH(c)) else base
+        f = ML if (ML and _MLCH(c)) else (SYM if (SYM and c in _SYMCH) else base)
         if out and out[-1][1] == f: out[-1][0].append(c)
         else: out.append([[c], f])
     return [("".join(p), f) for p, f in out]
@@ -114,6 +120,51 @@ def text_img(txt, size, col=(255, 255, 255), font=FB, stroke=0, scol=INK, box=No
     return a[..., :3].copy(), a[..., 3].copy()
 
 
+
+@functools.lru_cache(512)
+def glow_img(txt, size, col=(255, 196, 40), glow=(255, 140, 0), edge=(150, 70, 0)):
+    """premium glowing word/number: metallic vertical gradient, soft wide glow, tight drop shadow (reference '₹50 CR' look)."""
+    from PIL import ImageFilter
+    txt = str(txt); asc, desc = mixed_metrics(txt, size); pad = int(size * 0.6)
+    w = int(mixed_len(txt, size)) + 2 * pad; h = asc + desc + 2 * pad
+    by = pad + asc
+    M = Image.new("L", (w, h), 0); draw_mixed(ImageDraw.Draw(M), pad, by, txt, size, fill=255)
+    E = Image.new("L", (w, h), 0); draw_mixed(ImageDraw.Draw(E), pad, by, txt, size, fill=255, stroke_width=max(2, size // 34), stroke_fill=255)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    g = Image.new("RGBA", (w, h), glow + (0,)); g.putalpha(E.filter(ImageFilter.GaussianBlur(size / 5)).point(lambda v: int(v * 0.75)))
+    out.alpha_composite(g)
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0)); sh.putalpha(E.filter(ImageFilter.GaussianBlur(3)).point(lambda v: int(v * 0.55)))
+    out.alpha_composite(sh, (0, max(2, size // 22)))
+    e = Image.new("RGBA", (w, h), edge + (0,)); e.putalpha(E); out.alpha_composite(e)
+    top = tuple(min(255, int(c + (255 - c) * 0.72)) for c in col); bot = tuple(int(c * 0.78) for c in col)
+    y0, y1 = by - asc * 0.78, by + desc * 0.2
+    t = np.clip((np.arange(h, dtype=np.float32) - y0) / max(1, y1 - y0), 0, 1)[:, None]
+    grad = (np.array(top, np.float32) * (1 - t) + np.array(bot, np.float32) * t)
+    gr = np.repeat(grad[:, None, :], w, 1).reshape(h, w, 3)
+    band = np.exp(-((np.arange(h) - (by - asc * 0.42)) / (asc * 0.09)) ** 2)[:, None, None] * 60   # thin highlight sheen
+    gr = np.clip(gr + band, 0, 255).astype(np.uint8)
+    f = Image.fromarray(gr, "RGB").convert("RGBA"); f.putalpha(M); out.alpha_composite(f)
+    a = np.asarray(out); return a[..., :3].copy(), a[..., 3].copy()
+
+
+def reveal(frame, ov, cx, cy, age, dur=0.55, rise=26):
+    """premium entrance: fade + slide up + tiny settle (instead of a bouncy pop)."""
+    if age <= 0: return
+    k = ease(min(1, age / dur))
+    blit(frame, ov, cx, cy + (1 - k) * rise, 0.96 + 0.04 * k, k)
+
+
+def pill(txt, size=24, dot=(255, 196, 40), fg=(225, 230, 240), bg=(16, 22, 38), border=(255, 196, 40, 110)):
+    """small dark chapter tag with a coloured dot (top-left of the reference videos)."""
+    txt = str(txt); asc, desc = mixed_metrics(txt, size); tw = int(mixed_len(txt, size))
+    h = asc + desc + 16; w = tw + (54 if dot else 36)
+    im = Image.new("RGBA", (w + 2, h + 2), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, w, h], radius=h // 2, fill=bg + (215,), outline=border, width=2 if border else 0)
+    x = 18
+    if dot: c = h // 2; d.ellipse([16, c - 6, 28, c + 6], fill=dot); x = 38
+    draw_mixed(d, x, 8 + asc, txt, size, fill=fg)
+    a = np.asarray(im); return a[..., :3].copy(), a[..., 3].copy()
+
 def blit(frame, ov, cx, cy, scale=1.0, alpha=1.0, anchor="c"):
     rgb, a = ov
     if scale <= 0.02 or alpha <= 0.01: return
@@ -140,10 +191,27 @@ ARMS = {  # (upper, fore) degrees from straight-down, outward positive; per side
 }
 
 
+_FACES = {}
+_FACE_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "host")
+
+
+def _face_sprite(name, h=150):
+    """the user's own comic face (cut from his picture), scaled to a head height of h px. None if not available."""
+    k = (name, h)
+    if k in _FACES: return _FACES[k]
+    p = _os.path.join(_FACE_DIR, f"face_{name}.png")
+    if not _os.path.exists(p): p = _os.path.join(_FACE_DIR, "face_calm.png")
+    if not _os.path.exists(p): _FACES[k] = None; return None
+    a = cv2.imread(p, cv2.IMREAD_UNCHANGED); sc = h / a.shape[0]
+    a = cv2.resize(a, (max(1, int(a.shape[1] * sc)), h), interpolation=cv2.INTER_AREA)
+    _FACES[k] = (cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2RGB), a[..., 3].copy()); return _FACES[k]
+
+
 class Guy:
-    def __init__(self, shirt, pants, hair=True, suit=None, glasses=False, tie=None, skin=(214, 160, 120), hair_col=INK, female=False, mustache=False, white_hair=False):
+    def __init__(self, shirt, pants, hair=True, suit=None, glasses=False, tie=None, skin=(214, 160, 120), hair_col=INK, female=False, mustache=False, white_hair=False, beard=False, polo=False, host=False, photo_face=False):
         self.shirt, self.pants, self.hair, self.suit, self.glasses, self.tie = shirt, pants, hair, suit, glasses, tie
         self.skin, self.female, self.mustache, self.white_hair = skin, female, mustache, white_hair
+        self.beard, self.polo, self.hair_col, self.host, self.photo_face = beard, polo, hair_col, host, photo_face
 
     def draw(self, img, x, y, s, t, mood="happy", arms="idle", walk=0.0, face=1, talk=False, look=None, blink_seed=0, run=False):
         k = INK
@@ -173,6 +241,12 @@ class Guy:
         if self.suit:
             poly(img, [(x - 7 * s + sx, yb - 160 * s), (x + 7 * s + sx, yb - 160 * s), (x + sx * .5, yb - 128 * s)], (245, 245, 245))
             if self.tie: poly(img, [(x - 3 * s + sx, yb - 156 * s), (x + 3 * s + sx, yb - 156 * s), (x + 4 * s + sx * .5, yb - 122 * s), (x + sx * .5, yb - 116 * s), (x - 4 * s + sx * .5, yb - 122 * s)], self.tie)
+        if self.polo and not self.suit:                         # polo collar + placket
+            dk = tuple(int(c * 0.72) for c in self.shirt)
+            poly(img, [(x - 13 * s + sx, yb - 161 * s), (x - 1 * s + sx, yb - 161 * s), (x - 2 * s + sx, yb - 147 * s), (x - 15 * s + sx, yb - 151 * s)], dk)
+            poly(img, [(x + 13 * s + sx, yb - 161 * s), (x + 1 * s + sx, yb - 161 * s), (x + 2 * s + sx, yb - 147 * s), (x + 15 * s + sx, yb - 151 * s)], dk)
+            line(img, (x + sx, yb - 150 * s), (x + sx * .8, yb - 132 * s), dk, 2.2 * s)
+            for by_ in (-145, -137): circle(img, (x + sx * .9 + 2 * s, yb + by_ * s), 1.8 * s, (235, 225, 225))
         # arms
         if run: pose = ((10 + 45 * math.sin(ph), 60 + 30 * math.sin(ph)), (10 - 45 * math.sin(ph), 60 - 30 * math.sin(ph)))
         else: pose = ARMS.get(arms, ARMS["idle"])
@@ -190,6 +264,29 @@ class Guy:
         # neck + head
         hx, hy = x + sx * 1.3, yb - 202 * s
         line(img, (hx, hy + 30 * s), (x + sx, yb - 160 * s), self.skin, 9 * s)
+        if self.photo_face and _face_sprite("calm") is not None:
+            line(img, (hx, hy + 34 * s), (x + sx, yb - 160 * s), self.skin, 14 * s)
+            name = {"shock": "love", "worried": "hmm", "sad": "hmm", "angry": "hmm", "think": "hmm", "laugh": "haha"}.get(mood, "calm")
+            if mood == "shock" and int(t * 0.5 + blink_seed) % 2: name = "yeah"
+            if name == "calm":                                                      # lip-sync + blinking on the real face
+                if talk:
+                    o = (0.35 + 0.65 * abs(math.sin(t * 13))) * (0.6 + 0.4 * abs(math.sin(t * 5.3)))
+                    name = "calm_m1" if o < 0.4 else ("calm_m2" if o < 0.7 else "calm_m3")
+                elif (t * 0.37 + blink_seed * 0.13) % 1 < 0.035: name = "calm_blink"
+            spr = _face_sprite(name, int(round(150 * s)))
+            bobk = (1 + 0.025 * abs(math.sin(t * 9))) if talk else 1.0           # tiny 'speaking' bounce
+            tilt = math.sin(t * 1.7 + blink_seed) * 2.5
+            rgb, al = spr
+            if face < 0: rgb, al = rgb[:, ::-1].copy(), al[:, ::-1].copy()
+            if abs(tilt) > 0.3:
+                M_ = cv2.getRotationMatrix2D((rgb.shape[1] / 2, rgb.shape[0] / 2), tilt, 1.0)
+                rgb = cv2.warpAffine(rgb, M_, (rgb.shape[1], rgb.shape[0]), flags=cv2.INTER_LINEAR)
+                al = cv2.warpAffine(al, M_, (al.shape[1], al.shape[0]), flags=cv2.INTER_LINEAR)
+            blit(img, (rgb, al), hx, hy - 8 * s, bobk)
+            return
+        if self.host:
+            line(img, (hx, hy + 34 * s), (x + sx, yb - 160 * s), self.skin, 14 * s)
+            self._host_head(img, hx, hy, s, t, mood, talk, face, look, blink_seed); return
         if self.female:
             circle(img, (hx - face * 30 * s, hy - 30 * s), 20 * s, INK)          # bun
             ellipse(img, (hx, hy - 14 * s), (46 * s, 34 * s), 0, 180, 360, INK)
@@ -198,7 +295,7 @@ class Guy:
             for i, ang in enumerate((-70, -40, 40, 70)):
                 a = math.radians(ang - 90)
                 circle(img, (hx + math.cos(a) * 38 * s, hy + math.sin(a) * 38 * s), 12 * s, (235, 235, 235))
-        elif self.hair:
+        elif self.hair and self.hair != "curly":
             for i, ang in enumerate((-58, -32, -8, 16, 40, 62)):
                 a = math.radians(ang - 90); l = (60 + (i % 2) * 7) * s
                 b1, b2 = math.radians(ang - 90 - 12), math.radians(ang - 90 + 12)
@@ -207,6 +304,26 @@ class Guy:
         for side in (-1, 1):                                   # ears
             circle(img, (hx + side * 41 * s, hy + 2 * s), 9 * s, tuple(max(0, c - 18) for c in self.skin))
         circle(img, (hx, hy), 42 * s, self.skin)
+        if self.hair == "curly":                               # faded sides + big curly top (the user's own look)
+            hc = self.hair_col if self.hair_col != INK else (32, 26, 24)
+            fade = tuple(int(c * 0.55 + v * 0.45) for c, v in zip(hc, self.skin))
+            ellipse(img, (hx, hy - 2 * s), (43 * s, 43 * s), 0, 188, 352, fade)
+            ellipse(img, (hx + face * 2 * s, hy + 4 * s), (35 * s, 31 * s), 0, 180, 360, self.skin)
+            rng = np.random.default_rng(11)
+            for ring, (rad, a0, a1, n, r0) in enumerate(((41, 224, 316, 8, 12), (50, 240, 300, 5, 13), (56, 258, 282, 2, 11))):
+                for i in range(n):
+                    a = math.radians(a0 + (a1 - a0) * i / max(1, n - 1) + face * 4)
+                    rr = (r0 + rng.integers(0, 4)) * s
+                    cx_, cy_ = hx + math.cos(a) * rad * s, hy - 6 * s + math.sin(a) * rad * s
+                    circle(img, (cx_, cy_), rr, hc)
+            for i in range(8):                                # curl highlights
+                a = math.radians(232 + 11 * i + face * 4); rad = (42 if i % 2 else 52) * s
+                ellipse(img, (hx + math.cos(a) * rad, hy - 8 * s + math.sin(a) * rad), (5 * s, 3 * s), (i * 37) % 180, 200, 340, tuple(min(255, c + 38) for c in hc), 1.8 * s)
+        if self.beard:                                         # full, neat beard along the jaw
+            bcol = self.hair_col if self.hair_col != INK else (32, 26, 24)
+            ellipse(img, (hx, hy + 4 * s), (42 * s, 41 * s), 0, 12, 168, bcol)
+            ellipse(img, (hx + face * 3 * s, hy + 30 * s), (19 * s, 18 * s), 0, 0, 180, bcol)
+            ellipse(img, (hx + face * 3 * s, hy + 5 * s), (33 * s, 19 * s), 0, 0, 180, self.skin)    # cheeks stay clear
         # eyes
         lx = (look if look is not None else face) * 4 * s
         blink = (t * 0.37 + blink_seed * 0.13) % 1 < 0.035
@@ -232,10 +349,13 @@ class Guy:
                 elif mood == "sly": a, b = (e - 9 * s, ey - 20 * s - (4 * s if i else -2 * s)), (e + 9 * s, ey - 20 * s + (4 * s if i else -2 * s))
                 elif mood_b == "calm": a, b = (e - 9 * s, ey - 21 * s), (e + 9 * s, ey - 22 * s)
                 else: a, b = (e - 9 * s, ey - 22 * s - side * 4 * s), (e + 9 * s, ey - 22 * s + side * 4 * s)
-                line(img, a, b, bc, 3.2 * s)
+                line(img, a, b, bc, (4.6 if self.beard else 3.2) * s)
         ellipse(img, (hx + face * 6 * s, hy + 6 * s), (4 * s, 3 * s), 0, 0, 180, tuple(max(0, c - 45) for c in self.skin), 2.5 * s)  # nose
-        for side in (-1, 1):                                   # cheeks
+        for side in ((-1, 1) if not self.beard else ()):        # cheeks
             circle(img, (hx + side * 26 * s + face * 3 * s, hy + 12 * s), 6 * s, tuple(min(255, int(c * 0.6 + v * 0.4)) for c, v in zip(self.skin, (240, 110, 110))))
+        if self.beard:
+            bcol = self.hair_col if self.hair_col != INK else (32, 26, 24)
+            ellipse(img, (hx + face * 3 * s, hy + 15 * s), (16 * s, 5 * s), 0, 180, 360, bcol)
         if self.mustache:
             ellipse(img, (hx + face * 3 * s, hy + 13 * s), (17 * s, 5 * s), 0, 180, 360, (235, 235, 235) if self.white_hair else (90, 60, 40))
         # mouth
@@ -252,6 +372,62 @@ class Guy:
         else:
             ellipse(img, (mx, my - 2 * s), (14 * s, 10 * s), 0, 0, 180, red)
             ellipse(img, (mx, my + 2 * s), (8 * s, 4 * s), 0, 0, 180, (255, 140, 150))
+
+    def _host_head(self, img, hx, hy, s, t, mood, talk, face, look, blink_seed):
+        """detailed flat portrait head for the channel host (built from the user's photo):
+        oval face, curly top with faded sides, neat full beard with a cheek line, thick brows, almond eyes."""
+        sk = self.skin; hc = (30, 24, 22); dk = tuple(max(0, int(c * 0.78)) for c in sk)
+        fade = tuple(int(c * 0.72 + v * 0.28) for c, v in zip(hc, sk))
+        f = face; P = lambda dx, dy: (hx + dx * s * f if False else hx + dx * s, hy + dy * s)
+        for side in (-1, 1):                                                      # ears
+            ellipse(img, (hx + side * 35 * s, hy + 2 * s), (7 * s, 11 * s), 0, 0, 360, dk)
+            ellipse(img, (hx + side * 35 * s, hy + 2 * s), (3.5 * s, 6 * s), 0, 0, 360, tuple(int(c * 0.66) for c in sk))
+        ellipse(img, (hx, hy), (35 * s, 44 * s), 0, 0, 360, sk)                   # face
+        ellipse(img, (hx, hy - 6 * s), (36 * s, 40 * s), 0, 182, 358, fade)         # faded sides
+        ellipse(img, (hx, hy - 2 * s), (30 * s, 34 * s), 0, 180, 360, sk)                                       # forehead / soft hairline
+        rng = np.random.default_rng(5)
+        curls = [(-27, -33, 11), (-17, -40, 13), (-4, -44, 14), (10, -45, 14), (22, -41, 13), (31, -33, 11),
+                 (-22, -51, 12), (-8, -57, 13), (7, -59, 13), (21, -53, 12), (0, -68, 12), (-15, -65, 10), (15, -67, 10),
+                 (32, -45, 10), (-32, -43, 9), (-27, -60, 8), (28, -61, 8), (6, -76, 8)]
+        for cx_, cy_, r in curls: circle(img, P(cx_ + 3, cy_), r * s, hc)                # curly top, a little swept up
+        for cx_, cy_, r in curls[:12]:
+            ellipse(img, P(cx_ + 3 + 1, cy_ - 2), (r * 0.5 * s, r * 0.3 * s), int(rng.integers(0, 180)), 200, 340, (78, 66, 60), 1.6 * s)
+        # beard: jaw + chin, cheek line, moustache
+        bd = (38, 30, 28)
+        ellipse(img, (hx, hy + 2 * s), (36 * s, 43 * s), 0, 6, 174, bd)
+        ellipse(img, (hx, hy + 38 * s), (15 * s, 9 * s), 0, 0, 180, bd)
+        poly(img, [P(-34, 2), P(-30, 12), P(-18, 16), P(-9, 18), P(0, 16), P(9, 18), P(18, 16), P(30, 12), P(34, 2), P(34, -4), P(-34, -4)], sk)
+        poly(img, [P(-15, 22), P(-8, 18), P(0, 19), P(8, 18), P(15, 22), P(10, 23), P(0, 21), P(-10, 23)], (24, 18, 16))   # moustache
+        # eyes (almond), lids, iris looking a bit sideways
+        blink = (t * 0.37 + blink_seed * 0.13) % 1 < 0.035
+        lx = (look if look is not None else face) * 1.6 * s
+        big = 1.35 if mood == "shock" else 1.0
+        for side in (-1, 1):
+            ex, ey = hx + side * 13 * s, hy - 4 * s
+            if blink: line(img, (ex - 8 * s, ey), (ex + 8 * s, ey), hc, 2.6 * s); continue
+            ellipse(img, (ex, ey), (8.5 * s, 4.6 * s * big), 0, 0, 360, (250, 248, 245))
+            circle(img, (ex + lx, ey + 0.3 * s), 4.2 * s, (70, 42, 28)); circle(img, (ex + lx, ey + 0.3 * s), 2.2 * s, (15, 10, 10))
+            circle(img, (ex + lx + 1.4 * s, ey - 1.2 * s), 1.0 * s, (255, 255, 255))
+            ellipse(img, (ex, ey + 0.5 * s), (9 * s, 5.2 * s * big), 0, 190, 350, hc, 2.4 * s)           # upper lid
+        # brows (thick)
+        lift = {"shock": -5, "worried": -2, "sad": -2, "angry": 2}.get(mood, 0)
+        for side in (-1, 1):
+            inner = 2 if mood == "angry" else (-3 if mood in ("worried", "sad") else 0)
+            a = P(side * 6, -14 + lift + inner); b = P(side * 22, -16 + lift - (1 if mood == "sly" and side > 0 else 0))
+            line(img, a, b, hc, 5.2 * s)
+        # nose
+        line(img, P(1, -3), P(3, 9), dk, 2.4 * s)
+        ellipse(img, P(1, 11), (6 * s, 3.2 * s), 0, 0, 180, dk, 2.4 * s)
+        # mouth inside the beard
+        mx, my = hx + 1 * s, hy + 28 * s
+        if talk:
+            o = (0.35 + 0.65 * abs(math.sin(t * 13))) * (0.6 + 0.4 * abs(math.sin(t * 5.3)))
+            ellipse(img, (mx, my), (8 * s, 2 * s + 5 * s * o), 0, 0, 360, (150, 60, 62))
+            ellipse(img, (mx, my + 0.5 * s), (5 * s, 1 * s + 3 * s * o), 0, 0, 360, (70, 20, 24))
+        elif mood == "shock": ellipse(img, (mx, my + 1 * s), (5.5 * s, 7 * s), 0, 0, 360, (90, 30, 34))
+        elif mood in ("sad", "worried"): ellipse(img, (mx, my + 4 * s), (8 * s, 3.5 * s), 0, 190, 350, (170, 80, 80), 2.6 * s)
+        else:
+            ellipse(img, (mx, my - 1 * s), (9 * s, 4.5 * s), 0, 10, 170, (175, 82, 82), 2.8 * s)
 
     @staticmethod
     def _shadow(img): return (0, 0, 0)
@@ -390,7 +566,7 @@ def _txt(img, s, size, col, x, y, anchor="c", font=FB):
     blit(img, text_img(str(s), int(size), col, font=font), x, y, anchor=anchor)
 
 
-def phone(img, x, y, t, title="FOOD APP", rows=(), head=(214, 48, 49), s=1.0):
+def phone(img, x, y, t, title="FOOD APP", rows=(), head=(214, 48, 49), s=1.0, button="ORDER NOW"):
     w, h = 330 * s, 620 * s; x0, y0 = x - w / 2, y - h / 2
     rect(img, x0 - 4, y0 - 4, x0 + w + 4, y0 + h + 4, (20, 20, 24), r=44 * s)
     rect(img, x0 + 14 * s, y0 + 40 * s, x0 + w - 14 * s, y0 + h - 40 * s, (250, 250, 252), r=14 * s)
@@ -409,9 +585,9 @@ def phone(img, x, y, t, title="FOOD APP", rows=(), head=(214, 48, 49), s=1.0):
         vi = text_img(str(val)[:9], int((23 if not last else 28) * s), col)
         blit(img, vi, x0 + w - 36 * s - vi[0].shape[1], yy, anchor="l")
         yy += 64 * s
-    if rows and t > 0.4 + len(rows) * 0.6:
+    if rows and button and t > 0.4 + len(rows) * 0.6:
         rect(img, x0 + 40 * s, y0 + h - 130 * s, x0 + w - 40 * s, y0 + h - 70 * s, head, r=30 * s)
-        _txt(img, "ORDER NOW", 26 * s, (255, 255, 255), x, y0 + h - 100 * s)
+        _txt(img, button, 26 * s, (255, 255, 255), x, y0 + h - 100 * s)
 
 
 def bill(img, x, y, t, rows=(), title="BILL"):
@@ -570,3 +746,26 @@ def ambient(img, bg, t):
             if math.sin(t * 3 + i) > 0.2: circle(img, (sx, sy), 2 + (i % 3), (255, 255, 230))
     if bg in ("home", "office"):
         clock(img, 1100 if bg == "home" else 1830, 240 if bg == "home" else 150, t, 46)
+
+
+# ------------------------------------------------------------------ premium finish (vignette + film grain)
+_VIG = None; _GRAIN = None
+
+
+def finish(img, f):
+    """vignette + light film grain, done with fast OpenCV uint8 ops."""
+    global _VIG, _GRAIN
+    h, w = img.shape[:2]
+    if _VIG is None or _VIG.shape[:2] != (h, w):
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        r = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2))
+        v = (np.clip(1.0 - 0.28 * np.clip(r - 0.45, 0, None) ** 1.6, 0.6, 1) * 255).astype(np.uint8)
+        _VIG = cv2.merge([v, v, v])
+        rng = np.random.default_rng(7); _GRAIN = []
+        for _ in range(6):
+            n = cv2.resize(rng.integers(-7, 8, (h // 2, w // 2)).astype(np.int16), (w, h), interpolation=cv2.INTER_NEAREST)
+            pos = cv2.merge([np.clip(n, 0, 255).astype(np.uint8)] * 3); neg = cv2.merge([np.clip(-n, 0, 255).astype(np.uint8)] * 3)
+            _GRAIN.append((pos, neg))
+    out = cv2.multiply(img, _VIG, scale=1 / 255)
+    pos, neg = _GRAIN[f % 6]
+    return cv2.subtract(cv2.add(out, pos), neg)

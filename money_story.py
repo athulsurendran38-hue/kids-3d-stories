@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Money Katha: one new ~10 minute Malayalam money-story video every day, in flat stick-figure cartoon style. Free.
+Konafo.in: one new ~7-8 minute Malayalam money-story video every day, in flat stick-figure cartoon style. Free.
 
   1. Gemini (free tier) writes an original Malayalam money story (scam, business rise & fall, money trap...)
      as scenes built from ready-made cartoon layouts (talk, walk-in, queue, flow board, money counter, list...).
@@ -13,7 +13,7 @@ Money Katha: one new ~10 minute Malayalam money-story video every day, in flat s
 Run:  python money_story.py            real run (GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, GH_TOKEN)
       python money_story.py --test     offline test with sample_money.json and silent voice
 """
-import argparse, asyncio, datetime as dt, glob, json, math, os, random, re, subprocess, sys, time, wave
+import argparse, functools, asyncio, datetime as dt, glob, json, math, os, random, re, subprocess, sys, time, wave
 from pathlib import Path
 
 import cv2
@@ -22,7 +22,7 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 import stick
-from stick import (mixed_len, mixed_metrics, draw_mixed, W, H, Guy, INK, FB, FM, blit, text_img, ease, pop, rect, line, circle, money, bag, coin, arrow, ambient,
+from stick import (glow_img, pill, reveal, finish, mixed_len, mixed_metrics, draw_mixed, W, H, Guy, INK, FB, FM, blit, text_img, ease, pop, rect, line, circle, money, bag, coin, arrow, ambient,
                    bg_city, bg_office, bg_spot, bg_board, bg_home, bg_shop)
 
 ROOT = Path(__file__).resolve().parent
@@ -33,7 +33,8 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 FPS = 25
 stick.FPS = FPS
 SR = 44100
-CHANNEL = os.getenv("CHANNEL_NAME", "MONEY KATHA").upper()
+CHANNEL = os.getenv("CHANNEL_NAME", "KONAFO.IN").upper()
+if CHANNEL == "MONEY KATHA": CHANNEL = "KONAFO.IN"       # old name still set in the workflow file
 VOICE_ENGINE = os.getenv("VOICE_ENGINE", "gemini")          # gemini = natural AI storyteller voice, edge = old robotic voice
 GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Puck")               # try: Puck, Fenrir, Charon, Orus, Algenib, Iapetus
 VOICE_STYLE = os.getenv("VOICE_STYLE", (
@@ -44,9 +45,9 @@ _STYLE_MODE = {}
 TTS_MODELS = [m.strip() for m in os.getenv("GEMINI_TTS_MODELS", "").split(",") if m.strip()]
 VOICE, RATE, PITCH = os.getenv("VOICE", "ml-IN-MidhunNeural"), os.getenv("VOICE_RATE", "+0%"), os.getenv("VOICE_PITCH", "+0Hz")
 TEXT_MODELS = [m.strip() for m in os.getenv("GEMINI_MODELS", "").split(",") if m.strip()]
-LINE_GAP, SCENE_GAP = 0.25, 0.55
+LINE_GAP, SCENE_GAP = 0.12, 0.3      # tight pacing: no dead air
 RED, YEL, GRN, BLU, WHITE = (214, 48, 49), (255, 214, 64), (30, 150, 80), (40, 60, 120), (255, 255, 255)
-OUTRO = "ഈ വീഡിയോ ഇഷ്ടപ്പെട്ടെങ്കിൽ ലൈക്ക് ചെയ്യൂ. അടുത്തത് ഏത് കമ്പനിയുടെ കഥ വേണം എന്ന് കമന്റ് ചെയ്യൂ. ഇതുപോലുള്ള വീഡിയോകൾക്കായി ചാനൽ സബ്സ്ക്രൈബ് ചെയ്യൂ."
+OUTRO = "അടുത്തത് ഏത് രഹസ്യം അറിയണം എന്ന് കമന്റ് ചെയ്യൂ. ഇതുപോലുള്ള കഥകൾക്കായി കൊണാഫോ ഡോട്ട് ഇൻ സബ്സ്ക്രൈബ് ചെയ്യൂ."
 
 
 _ti = text_img
@@ -73,40 +74,87 @@ def probe_dur(p):
 
 
 # =========================================================== 1. story
-TYPES = ["hook", "talk", "walk_in", "queue", "flow", "money", "compare", "list", "run_away"]
+TYPES = ["hook", "talk", "walk_in", "queue", "flow", "money", "compare", "list", "run_away", "guess"]
 BGS = ["spot", "city", "night", "office", "board", "home", "shop"]
 ROLES = ["hero", "villain", "friend", "woman", "elder"]
 
-RESEARCH = """Research this topic for an Indian YouTube business explainer video, using Google Search:
+RESEARCH = """Research this topic for an Indian YouTube "hidden secrets of everyday things" explainer video, using Google Search:
 TOPIC: {topic}
 
 Write a FACT SHEET in English (plain text, not JSON), 25-40 bullet points:
-- how the company / system actually makes money, step by step, with the main revenue streams
+- how this hidden system actually works and who earns money from it, step by step, with the main money streams
+- the everyday thing people see but never think about, and the surprising truth behind it
 - real, recent numbers in ₹ (revenue, profit or loss, commission %, number of users/orders/stores, founding year) with the year of each number
 - a simple per-unit example (e.g. where the money from one ₹300 order goes) using realistic numbers
 - key turning points in its history, and any controversy only as reported by reliable news (say "reported" / "alleged" when not proven)
 - 3 surprising facts that would make a viewer say "wow"
 Only include facts you found or are sure of. Mark rough estimates with "approx"."""
 
-PROMPT = """You are the head writer of a top Malayalam YouTube channel that explains how real businesses make money,
-using simple animated stick-figure stories (like popular Hindi channels that explain business with cartoon characters).
-Write ONE episode, about 10 minutes long when read aloud.
+PROMPT = """You are the head writer of a top Malayalam YouTube channel that reveals the hidden money and systems behind everyday things
+that everyone sees but nobody thinks about, using simple animated stick-figure stories.
+The viewer must feel: "I see this every day, but I never knew this!" Curiosity drives every line.
+Write ONE episode, about 6-7 minutes long when read aloud.
 
 TOPIC: {topic}
 
 FACTS you must use (and not contradict). Use numbers from here; do not invent new precise numbers:
 {facts}
 
-HOW TO TELL IT:
-- A common Kerala person (e.g. Raju, a young guy in Kochi) uses the product/service; follow his money step by step
-  (e.g. Raju orders a ₹300 biryani -> where every rupee goes). Real company names may be said and shown on signs/labels.
+HOW TO TELL IT — AS A STORY, NOT AN EXPLAINER:
+- Tell it like a storyteller telling a real story at night: a named common Kerala person (e.g. Raju, 26, works in Kochi),
+  a specific day and place ("അന്ന് രാത്രി ഒമ്പതര മണി. കൊച്ചിയിൽ നല്ല മഴ."), what he sees, feels and does.
+  Narration mostly in past tense ("രാജു ഫോൺ എടുത്തു... അവൻ ഞെട്ടി."), with short sentences and small sensory details.
+- STORY ARC (the acts follow this):
+  1. THE MYSTERY: something small and ordinary happens to Raju, and one strange detail makes him (and the viewer) ask a question.
+  2. THE SEARCH: Raju meets people (the driver, the shop owner, a friend who knows) and each one reveals one hidden layer,
+     with a number. Each answer creates a bigger question.
+  3. THE TWIST: the biggest secret, the one nobody expects, revealed through a character's moment (a phone screen, a bill, a confession).
+  4. THE END: Raju sees the thing differently now; one line of lesson for the viewer, then a final question to comment on.
+- DIALOGUE: characters talk. Write their words inside quotes in the narration, with who says it
+  ("സുരേഷ് ചിരിച്ചു: 'ചേട്ടാ, ഇതിൽ എനിക്ക് കിട്ടുന്നത് വെറും 65 രൂപയാ.'"). At least one dialogue line in most scenes.
+- Emotions: show surprise, anger, sadness, laughter on the characters (set "mood"); the viewer should feel for them.
+- The facts and numbers are discovered INSIDE the story (someone shows a phone, reads a bill, explains over tea),
+  then the narrator zooms out in one line to the big national number. Real company names may be said and shown on signs.
+- ONE STORY FROM START TO END: the same 2-3 characters appear in EVERY part. Never leave the characters for more than 2 scenes.
+- Characters must DO things: set an "action" on most lines (point, explain, cheer, think, scared, facepalm, shrug, hold, wave)
+  and vary moods; use "walk_in", "queue" and "talk" scenes with props often, boards ("flow", "money", "compare") only for the numbers.
 - Real founders/people may be named in narration, but never put words in a real person's mouth, never mock them,
   and describe controversies only as reported ("reported", "alleged"). The cartoon characters are generic.
-- Scene 1 is a "hook": a surprising fact or question (e.g. "Zomato-ക്ക് ഒരു ഓർഡറിൽ നിന്ന് എത്ര കിട്ടും?").
-- Then 3-4 parts, each starting with a new "chapter" (e.g. "PART 1 • THE ORDER", "PART 2 • THE COMMISSION").
+THE HOOK (the first 20-30 seconds decide if people stay — make it impossible to skip):
+- NEVER start with a greeting, channel intro, "ഇന്ന് നമ്മൾ..." or background. Line 1 starts in the middle of the story's
+  most tense moment (a cold open), then the story jumps back ("പക്ഷേ ഇത് തുടങ്ങിയത് ഒരു മണിക്കൂർ മുമ്പാണ്...").
+- Scenes 1-3 are the hook: scene 1 type "hook", scenes 2-3 short (2-3 lines each), fast.
+- Line 1 (max 12 words): start with something the viewer sees or does every day, then a shocking hidden fact about it,
+  e.g. "നിങ്ങൾ എന്നും കാണുന്ന ഈ ബസിന് ഒരു പേരുണ്ട്. എന്തിന്?" or "നിങ്ങളുടെ തലയ്ക്ക് മുകളിലൂടെ പോകുന്ന ഓരോ വിമാനവും പണം തരുന്നുണ്ട്."
+  Its label is the shocking number or question.
+- The hook is a CURIOSITY GAP: raise a question the viewer has never asked but now badly wants answered.
+- Line 2: the twist that makes it impossible, e.g. "എന്നിട്ടും ഒരു വർഷം ₹5,064 കോടി വരുമാനം!"
+- Line 3: show 2 more jaw-dropping numbers that come LATER in the video (a teaser of what is coming).
+- Line 4: the promise + open loop: say exactly what they will learn and that the LAST secret is the biggest
+  (e.g. "ഇതിന് പിന്നിൽ 4 രഹസ്യ വഴികളുണ്ട്. നാലാമത്തേത് ആണ് ഏറ്റവും വലിയ പണം."). Never reveal the answer in the hook.
+- Hook lines are very short (6-12 words) and every hook line has a "label".
+
+KEEP THEM WATCHING (no skipping):
+- Open loops: end every part with a one-line cliffhanger that teases the next part
+  (e.g. "പക്ഷേ ഇതൊന്നും അല്ല യഥാർത്ഥ പണം. അത് അടുത്തതാണ്..."). Pay off every promise you made.
+- ONE BIG QUESTION drives the whole video: ask it in the hook and answer it fully only near the end. Every part answers
+  a smaller question and, in its last line, opens the next one ("പക്ഷേ ഇതിനേക്കാൾ വലിയ ഒരു ചോദ്യം ഉണ്ട്...").
+- Say "നിങ്ങൾ" often: put the viewer inside the story (what YOU pay, what YOU see every day).
+- Use 2-3 "guess" scenes for the biggest numbers, so viewers stop and think before the answer.
+- Use only 4-5 chapters in total (hook + ACT parts). Never a new chapter for every scene; scenes inside an act keep its chapter.
+- Cut anything that feels like a report: no lists of rules, company financial tables or legal terms unless they shock.
+  Every line must be a fact, a twist, a number or a question. If a line is none of these, delete it.
+- Make each part reveal a hidden layer ("ഇതാണ് ആരും കാണാത്ത ഭാഗം...") that is more surprising than the last.
+- Every 60-90 seconds give a "wait, what?" moment: a surprising number, a twist, or a "നിങ്ങൾക്ക് അറിയാമോ?" fact.
+- Ask the viewer a direct question about once every 2 minutes ("നിങ്ങൾ ഇത് ശ്രദ്ധിച്ചിട്ടുണ്ടോ?").
+- Cut all filler: no repeating the same point, no "as I said", no slow explanations. Each line moves the story.
+- Short scenes: 3 to 4 lines each (the hook and cliffhangers 2-3), so the picture changes every 10-15 seconds.
+- Then 3-4 parts, each starting with a new "chapter" (e.g. "ACT 1 · THE ₹300 ORDER", "ACT 2 · THE COMMISSION").
+  The hook scenes use chapter "THE HOOK"; ACT 1 starts right after the hook.
 - Explain each money stream with a "flow", "money" or "compare" scene. Use real ₹ numbers from the facts.
-- Near the end: a "list" scene with the 3-4 main ways it earns or key lessons, then the last line asks viewers a question to comment.
-- 26 to 34 scenes, each with 3 to 6 narration lines. Total narration 1300-1600 Malayalam words.
+- Near the end: a "list" scene with the 3-4 main ways it earns or key lessons, then ONE short line asking viewers to comment
+  which everyday thing's secret they want next. No long goodbye.
+- 26 to 32 scenes. Total narration 850-1000 Malayalam words (a tight 6-7 minute video). Say each point once.
 - Narration: natural spoken Malayalam (Malayalam script), friendly and curious, like explaining to a friend, short sentences
   (8-18 words). Common English business words (commission, delivery fee, profit, loss, app, order) may stay in English
   written in Malayalam script, like Malayalis really speak.
@@ -119,12 +167,15 @@ Each scene has a "type" (cartoon layout). Allowed types and their extra fields:
 - "flow": a board diagram A -> B -> C showing how money moves. fields: "from", "mid", "to" (short English, max 14 letters each).
 - "money": a big amount changes from one value to another (growth, loss...). fields: "who": [id], "start": "₹300", "end": "₹45".
 - "compare": two things side by side. fields: "left": {{"title": "RESTAURANT", "value": "₹225"}}, "right": {{...}}, "who": [id].
+- "guess": a "GUESS!" moment that makes the viewer stop and think. fields: "question": short English (max 28 letters, e.g. "HOW MUCH DOES SURESH KEEP?"),
+  "answer": the shocking answer (max 14 letters, e.g. "₹65"), "who": [id]. Exactly 3 lines: (1) ask the viewer to guess, in Malayalam
+  ("ഒന്ന് ഊഹിച്ചു നോക്കൂ, ...?"), (2) a short suspense line ("മൂന്നൂറ്? ഇരുന്നൂറ്? അല്ല..."), (3) the answer. Use it 2-3 times per video, for the biggest numbers.
 - "list": numbered points on screen. fields: "items": 3-4 short English points (max 30 letters each).
 - "run_away": someone runs away at night with money, shop closed (only for fraud stories). fields: "who": [cheat id, victim id].
 Allowed "bg" (background): spot, city, night, office, board, home, shop.
 
 Each scene SHOULD add 1-2 "props" (detailed drawings) so the screen is rich, e.g.:
-  {{"name": "phone", "title": "ZOMATO", "rows": [["Chicken Biryani", "₹300"], ["Delivery fee", "₹30"], ["TOTAL", "₹330"]]}}  (an app screen, max 5 rows, last row = total)
+  {{"name": "phone", "title": "ZOMATO", "rows": [["Chicken Biryani", "₹300"], ["Delivery fee", "₹30"], ["TOTAL", "₹330"]]}}  (an app screen, max 5 rows, last row = total; optional "button": what the app's button says, e.g. "ORDER NOW", "RECHARGE", "PAY", "BUY")
   {{"name": "bill", "title": "BILL", "rows": [[item, amount], ...]}}  (paper receipt)
   {{"name": "chart_up"}} / {{"name": "chart_down"}} (growth or loss chart), {{"name": "laptop", "text": "SALES"}},
   {{"name": "map"}} (delivery route), {{"name": "bike", "text": "FOOD"}} (delivery rider rides in), {{"name": "biryani"}} (plate of food),
@@ -133,7 +184,9 @@ Each scene SHOULD add 1-2 "props" (detailed drawings) so the screen is rich, e.g
   Use at most ONE of phone/bill/chart_up/chart_down/laptop/map per scene (they sit on the right side), and do not add them to
   "walk_in", "queue", "money", "compare" or "list" scenes (those already use the right side).
 Each narration line may add an on-screen "label" (short English or ₹ number, max 18 letters, CAPITALS, e.g. "₹300 ORDER",
-"25% COMMISSION", "₹40 FEE") and/or "sub" (smaller English text, max 26 letters). Use labels often for numbers and key words.
+"25% COMMISSION", "₹40 FEE") and/or "sub" (smaller English text, max 26 letters). The video has NO subtitles: a label shows as
+one big glowing golden word/number floating in the scene, so use labels only for the key numbers and shocking facts (about one in
+every 2-3 lines, never on every line) and keep them short (2-3 words). Put names of shops, apps and offices on signs/props instead.
 Each line may set "mood" for the main character: happy, sad, shock, worried, sly, angry; and "action": idle, wave, point,
 explain, shrug, cheer, think, scared, facepalm, hold.
 
@@ -152,14 +205,21 @@ Reply with ONLY JSON:
 "description": "3-5 line Malayalam+English description with 5 hashtags", "tags": ["..."], "thumbnail_text": "max 3 English words in CAPS, e.g. ₹300 → ₹45?",
 "thumb_lines": ["line 1: the shocking number or claim, max 14 characters, e.g. ₹100 → ₹5.50", "line 2: max 3 English words in CAPS that create curiosity, e.g. THE REAL TRUTH"],
 "thumb_prop": "one of: money, phone, tower", "thumb_brand": "company name in CAPS for the phone/tower, max 10 letters",
-"short_title": "title for the Short with #Shorts",
+"short_title": "title for the Short with #Shorts, a curiosity question that makes people open the full video",
+"short_head": "Short headline, max 22 characters in English CAPS, e.g. INSTAGRAM vs YOUTUBE",
+"short_question": "Malayalam curiosity question for the Short, max 30 characters, e.g. ആർക്കാണ് കൂടുതൽ പണം?",
+"short_end": "Malayalam question the Short leaves unanswered so they open the full video, max 35 characters, e.g. അപ്പോൾ ആരാണ് ജയിക്കുന്നത്?",
+"short_moments": ["copy EXACTLY the text of 2 or 3 of the most jaw-dropping lines from the MIDDLE or LATE part of the script (not the hook, never the final answer); these become the 1-minute teaser Short"],
 "cast": [{{"id": "raju", "name": "രാജു", "role": "hero"}}, ...],
 "scenes": [{{"type": "hook", "bg": "spot", "chapter": "THE HOOK", "who": ["raju"], "props": [{{"name": "biryani"}}], "lines": [{{"text": "...", "label": "₹300 ORDER", "sub": "WHO GETS WHAT?", "mood": "shock", "action": "think"}}, ...]}}, ...]}}"""
 
-AUTO_TOPIC = """Suggest ONE new topic for a Malayalam YouTube channel that explains how real companies or systems make money
-(Indian, Kerala or global brands, apps, industries, rise-and-fall stories). It must not be one of these done topics:
+AUTO_TOPIC = """Suggest ONE new topic for a Malayalam YouTube channel that reveals the hidden money or system behind
+an everyday thing in Kerala or India that everyone sees but nobody thinks about (not a famous company's business model;
+other channels already do those). Think like no one thinks: a strange question people never asked, with a real, checkable answer.
+Examples of the style: who pays for planes flying over Kerala, where Tirupati hair goes, why Kerala buses have names.
+It must not be one of these done topics:
 {recent}
-Reply with only the topic in one line, like: "Swiggy Instamart: how 10-minute delivery makes money (dark stores, ads, fees)"."""
+Reply with only the topic in one line, like: "Railway platform tickets: who earns from ₹10 and why it exists (railway revenue, crowd control)"."""
 
 
 def text_models(key):
@@ -270,7 +330,8 @@ def _props(raw):
         for r in (pr.get("rows") or [])[:6]:
             if isinstance(r, (list, tuple)): rows.append([_s(r[0], 18), _s(r[1] if len(r) > 1 else "", 10)])
             elif r: rows.append([_s(r, 18), ""])
-        out.append({"name": pr["name"], "title": _s(pr.get("title"), 14).upper(), "text": _s(pr.get("text"), 12).upper(), "rows": rows})
+        out.append({"name": pr["name"], "title": _s(pr.get("title"), 14).upper(), "text": _s(pr.get("text"), 12).upper(), "rows": rows,
+                    "button": _s(pr.get("button"), 12).upper()})
     return out
 
 
@@ -283,7 +344,7 @@ def draw_props(img, c):
         n = pr["name"]; k = pop((t - 0.3) / 0.4)
         if n in PANELS and k > 0:
             sub = img.copy() if k < 1 else None
-            if n == "phone": stick.phone(img, 1460, 560, t, pr["title"] or "FOOD APP", pr["rows"])
+            if n == "phone": stick.phone(img, 1460, 560, t, pr["title"] or "APP", pr["rows"], button=pr.get("button") or "CONTINUE")
             elif n == "bill": stick.bill(img, 1460, 520, t, pr["rows"], pr["title"] or "BILL")
             elif n == "chart_up": stick.chart(img, 1430, 520, t, True)
             elif n == "chart_down": stick.chart(img, 1430, 520, t, False)
@@ -333,13 +394,15 @@ def validate(st):
         if t in ("hook", "list"): bg = "spot"
         if t == "flow": bg = "board"
         if t == "run_away": bg = "night"
-        scenes.append(dict(type=t, bg=bg, chapter=_s(sc.get("chapter"), 28).upper(), who=who, lines=lines,
+        if t == "guess": bg = "spot"
+        scenes.append(dict(type=t, bg=bg, chapter=_s(sc.get("chapter"), 40).upper(), who=who, lines=lines,
                            sign=_s(sc.get("sign"), 18).upper() or "SHOP", frm=_s(sc.get("from"), 16).upper() or "NEW PEOPLE",
                            mid=_s(sc.get("mid"), 16).upper() or "BOSS", to=_s(sc.get("to"), 16).upper() or "OLD PEOPLE",
                            start=_s(sc.get("start"), 16) or "", end=_s(sc.get("end"), 16) or "",
                            left=sc.get("left") if isinstance(sc.get("left"), dict) else {"title": "OPTION A", "value": ""},
                            right=sc.get("right") if isinstance(sc.get("right"), dict) else {"title": "OPTION B", "value": ""},
                            items=[_s(i, 34) for i in (sc.get("items") or []) if _s(i, 34)][:4],
+                           question=_s(sc.get("question"), 30).upper() or "CAN YOU GUESS?", answer=_s(sc.get("answer"), 16) or "?",
                            props=_props(sc.get("props"))))
     assert len(scenes) >= 6, "story has too few scenes"
     if scenes[0]["type"] != "hook": scenes[0]["type"], scenes[0]["bg"] = "hook", "spot"
@@ -642,11 +705,23 @@ def labels(img, c, x, y):
     i, l = lab; age = c.t - c.sc["_starts"][i]
     if _has_panel(c.sc) and x > 1000: x, y = 760, 250
     if l["label"]:
-        col = RED if any(k in l["label"] for k in ("LOSS", "GONE", "SCAM", "DEBT", "-", "FAKE", "TRAP", "LOST")) else \
-            GRN if "₹" in l["label"] or "%" in l["label"] else RED
-        blit(img, text_img(l["label"], 92, WHITE, box=col, radius=20), x, y, pop(age / 0.35))
+        bad = any(k in l["label"] for k in ("LOSS", "GONE", "SCAM", "DEBT", "FAKE", "TRAP", "LOST")) or l["label"].startswith("-")
+        g = glow_img(l["label"], 104, (255, 90, 80), (230, 30, 30), (110, 0, 0)) if bad else glow_img(l["label"], 104)
+        x = _fit_x(g, x); reveal(img, g, x, y, age)
     if l["sub"]:
-        blit(img, text_img(l["sub"], 46, YEL, stroke=5), x, y + (100 if l["label"] else 0), pop((age - 0.25) / 0.35))
+        reveal(img, _sub_img(l["sub"]), x, y + (100 if l["label"] else 0), age - 0.3)
+
+
+@functools.lru_cache(256)
+def _sub_img(txt):
+    """small premium caption under a big number: spaced capitals on a dark glass pill with a thin gold edge (readable on any background)."""
+    return pill(" ".join(txt.upper()), 28, dot=None, fg=(245, 245, 250), bg=(14, 18, 30), border=(255, 196, 40, 150))
+
+
+def _fit_x(ov, x, margin=200):      # 200: also stays inside the Short's centre crop
+    """keep a big glowing label fully on screen."""
+    half = ov[0].shape[1] / 2
+    return min(max(x, half + margin), W - half - margin)
 
 
 def person(img, c, gid, x, y, s, face=1, **kw):
@@ -720,7 +795,7 @@ def L_flow(img, c):
     lab = next((c.sc["lines"][i] for i in range(c.li, -1, -1) if c.sc["lines"][i]["label"]), None)
     if lab:
         i = c.sc["lines"].index(lab)
-        blit(img, text_img(lab["label"], 84, YEL, stroke=7), 960, 830, pop((c.t - c.sc["_starts"][i]) / 0.35))
+        reveal(img, glow_img(lab["label"], 96), 960, 830, c.t - c.sc["_starts"][i])
 
 
 def _amount(s):
@@ -742,17 +817,42 @@ def L_money(img, c):
     sc = c.sc; a, b = _amount(sc["start"]), _amount(sc["end"])
     up = (b or 0) >= (a or 0)
     person(img, c, sc["who"][0], 520, 900, 1.5, mood=c.mood("happy" if up else "shock"), arms=c.act("cheer" if up else "scared"))
-    k = ease(min(1, max(0, (c.t - 0.6) / max(1.5, c.dur * 0.6))))
-    if a is not None and b is not None:
+    k = ease(min(1, max(0, (c.t - 0.4) / 0.9)))          # fast count (under a second), then the real final number stays
+    if a is not None and b is not None and k < 1:
         txt = _fmt_inr(a + (b - a) * k, dec=("." in sc["start"] + sc["end"]))
+    elif k >= 1 and sc["end"]:
+        txt = sc["end"]
     else:
         txt = sc["start"] if k < 0.5 else (sc["end"] or sc["start"])
     if txt:
-        blit(img, text_img(txt, 120, WHITE, box=GRN if up else RED, radius=24), 1300, 420, pop(c.t / 0.35))
+        gi = glow_img(txt, 130) if up else glow_img(txt, 130, (255, 90, 80), (230, 30, 30), (110, 0, 0))
+        reveal(img, gi, _fit_x(gi, 1300), 420, c.t)
         bar_h = int(320 * (0.15 + 0.85 * (k if up else 1 - k)))
         rect(img, 1180, 860 - bar_h, 1420, 860, GRN if up else RED, r=10)
         for i in range(min(8, bar_h // 40)): money(img, 1300, 856 - i * 40, 1, 1.1)
     labels(img, c, 1300, 175)
+
+
+def L_guess(img, c):
+    """GUESS! moment: pulsing ? and a 3-2-1 ring while the viewer thinks, then the answer slams in on the last line."""
+    sc = c.sc; last = len(sc["lines"]) - 1
+    qi = text_img(sc["question"], 54, (255, 214, 90))
+    blit(img, qi, 960, 170, pop((c.t - 0.2) / 0.35))
+    if c.li < last:
+        person(img, c, sc["who"][0], 560, 940, 1.5, mood="worried", arms="think")
+        p = 1 + 0.06 * math.sin(c.t * 7)
+        gi = glow_img("?", 300)
+        blit(img, gi, 1300, 480, pop((c.t - 0.3) / 0.4) * p)
+        gb = glow_img("GUESS!", 70); blit(img, gb, 1300, 760, pop((c.t - 0.6) / 0.35))
+        if c.li == last - 1:                                          # countdown ring over the suspense line
+            k = min(1, c.lt / max(0.6, c.line.get("_dur", 2.0)))
+            cv2.ellipse(img, (1300, 480), (210, 210), -90, 0, int(360 * (1 - k)), (255, 200, 60), 10, cv2.LINE_AA)
+    else:
+        person(img, c, sc["who"][0], 560, 940, 1.5, mood="shock", arms="scared")
+        a = c.lt
+        sc_ = 1 + 1.2 * (1 - ease(min(1, a / 0.22)))
+        gi = glow_img(sc["answer"], 190, (255, 90, 80), (230, 30, 30), (110, 0, 0)) if sc["answer"].startswith(("₹0", "-", "0")) else glow_img(sc["answer"], 190)
+        blit(img, gi, _fit_x(gi, 1300), 480, sc_)
 
 
 def L_compare(img, c):
@@ -800,11 +900,12 @@ def L_run_away(img, c):
 def L_outro(img, c):
     person(img, c, c.sc["who"][0], 620, 900, 1.6, mood="happy", arms="wave")
     k = pop((c.t - 0.3) / 0.4)
-    blit(img, text_img("SUBSCRIBE", 80, WHITE, box=RED, radius=20), 1320, 380, k * (1 + 0.04 * math.sin(c.t * 6)))
-    blit(img, text_img("LIKE  •  SHARE  •  COMMENT", 44, YEL, stroke=5), 1320, 520, pop((c.t - 0.9) / 0.4))
+    blit(img, glow_img("SUBSCRIBE", 110, (255, 255, 255), (230, 30, 30), (120, 0, 0)), 1320, 380, k * (1 + 0.02 * math.sin(c.t * 4)))
+    blit(img, pill("LIKE  •  SHARE  •  COMMENT", 34, dot=None), 1320, 520, pop((c.t - 0.9) / 0.4))
+    reveal(img, glow_img(CHANNEL, 90), 1320, 660, c.t - 1.3)
 
 
-LAYOUTS = {"outro": L_outro, "hook": L_hook, "talk": L_talk, "walk_in": L_walk_in, "queue": L_queue, "flow": L_flow, "money": L_money,
+LAYOUTS = {"guess": L_guess, "outro": L_outro, "hook": L_hook, "talk": L_talk, "walk_in": L_walk_in, "queue": L_queue, "flow": L_flow, "money": L_money,
            "compare": L_compare, "list": L_list, "run_away": L_run_away}
 
 
@@ -917,7 +1018,18 @@ def frame_at(scenes, cast, si, t_abs):
     LAYOUTS[sc["type"]](img, ctx)
     draw_props(img, ctx)
     z = 1.0 + 0.03 * min(1, t / max(1, dur)) + 0.05 * (1 - ease(t / 0.35))
-    M = cv2.getRotationMatrix2D((W / 2, H * 0.55), 0, z)
+    cx_, cy_ = W / 2, H * 0.55
+    if l["label"] and 0 <= lt < 0.5: z += 0.045 * math.sin(math.pi * min(1, lt / 0.5))          # punch-in jolt on each big number
+    if sc["type"] == "hook" or sc.get("chapter") == "THE HOOK":                                  # hook: a new framing every line (fast cuts)
+        k = [(1.0, 0.5, 0.55), (1.12, 0.42, 0.5), (1.06, 0.6, 0.5), (1.15, 0.5, 0.45)][li % 4]
+        z *= k[0]; cx_, cy_ = W * k[1], H * k[2]
+    elif SHOTS:                                                                                    # every scene: wide / closer-left / closer-right cuts
+        tight = sc["type"] in ("talk", "walk_in", "queue", "run_away")
+        shots = [(1.0, 0.5, 0.55), (1.13 if tight else 1.06, 0.36, 0.6), (1.1 if tight else 1.05, 0.66, 0.48)]
+        k = shots[(li + sc.get("_i", 0)) % 3]
+        if l["_dur"] > 7 and lt > l["_dur"] / 2: k = shots[(li + sc.get("_i", 0) + 1) % 3]            # long line: cut in the middle too
+        z *= k[0]; cx_, cy_ = W * k[1], H * k[2]
+    M = cv2.getRotationMatrix2D((cx_, cy_), 0, z)
     img = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     return img, l, lt
 
@@ -941,7 +1053,104 @@ def encoder(path, w, h):
                              "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
 
 
+SHOTS = os.getenv("SHOTS", "1") == "1"              # camera cuts inside scenes so the picture keeps changing
+SUBTITLES = os.getenv("SUBTITLES", "0") == "1"      # reference style: no subtitles on screen
+_PILLS = {}
+
+
+def _pill_cached(txt, wm=False):
+    k = (txt, wm)
+    if k not in _PILLS:
+        _PILLS[k] = pill(" ".join(txt), 22, dot=None, fg=(255, 214, 0)) if wm else pill(txt.upper(), 24)
+    return _PILLS[k]
+
+
+@functools.lru_cache(64)
+def _chapter_parts(ch):
+    m = re.match(r"\s*((?:ACT|PART|CHAPTER)\s*\d+(?:/\d+)?)\s*[·•:\-|]?\s*(.*)", ch)
+    top, title = (m.group(1), m.group(2) or ch) if m else ("", ch)
+    return (text_img(" ".join(top), 34, (255, 196, 40)) if top else None), glow_img(title, 96, (255, 255, 255), (255, 170, 40), (60, 40, 10))
+
+
+def chapter_card(img, ch, st):
+    """premium act title: scene dims, gold 'A C T  2' + big white title + thin gold lines, then fades out."""
+    k = ease(min(1, st / 0.4)) * ease(min(1, (2.4 - st) / 0.5))
+    dim = (img.astype(np.float32) * (1 - 0.55 * k)).astype(np.uint8)
+    top, title = _chapter_parts(ch)
+    y = H / 2 - 10
+    if top: reveal(dim, top, W / 2, y - 95, st - 0.1, 0.5, 16)
+    reveal(dim, title, W / 2, y, st - 0.2, 0.6, 22)
+    half = int(min(W * 0.36, title[0].shape[1] / 2 + 40) * ease(min(1, (st - 0.3) / 0.6)))
+    if half > 0:
+        a = int(200 * k)
+        for yy in (y - 60, y + 70):
+            ov = (np.full((3, 2 * half, 3), (255, 196, 40), np.uint8), np.full((3, 2 * half), a, np.uint8))
+            blit(dim, ov, W / 2, yy)
+    return dim
+
+
+HOST_DIR = ROOT / "host"
+REACT_FOR = {"shock": "yeah", "happy": "haha", "sly": "calm", "worried": "hmm", "sad": "hmm", "angry": "hmm", "love": "love"}
+
+
+@functools.lru_cache(16)
+def react_img(name, size=330):
+    """the host's own illustrated reaction (from his photo art) in a rounded card with a gold edge and soft shadow."""
+    from PIL import Image as _I, ImageDraw as _D, ImageFilter as _F
+    p = HOST_DIR / f"{name}.jpg"
+    if not p.exists(): return None
+    pic = _I.open(p).convert("RGB").resize((size, size), _I.LANCZOS)
+    pad = 30; W_ = size + 2 * pad
+    out = _I.new("RGBA", (W_, W_), (0, 0, 0, 0))
+    sh = _I.new("L", (W_, W_), 0); _D.Draw(sh).rounded_rectangle([pad + 4, pad + 12, pad + size + 4, pad + size + 12], 44, fill=150)
+    out.putalpha(sh.filter(_F.GaussianBlur(12)))
+    m = _I.new("L", (size, size), 0); _D.Draw(m).rounded_rectangle([0, 0, size - 1, size - 1], 40, fill=255)
+    out.paste(pic, (pad, pad), m)
+    _D.Draw(out).rounded_rectangle([pad, pad, pad + size - 1, pad + size - 1], 40, outline=(255, 196, 40, 255), width=7)
+    a = np.asarray(out); return a[..., :3].copy(), a[..., 3].copy()
+
+
+def host_reaction(img, scenes, si, ta):
+    """pop the host's reaction card in the bottom-right corner for ~2.8 s when a line has a strong mood."""
+    if not REACTIONS: return
+    for l in scenes[si]["lines"]:
+        lt = ta - l["_t"]
+        if 0 <= lt < 2.8 and l.get("_react"):
+            ov = react_img(l["_react"])
+            if ov is None: return
+            k = ease(min(1, lt / 0.35)) * ease(min(1, (2.8 - lt) / 0.35))
+            blit(img, ov, W - 230 + (1 - k) * 260, H - 250, 0.9 + 0.1 * k, k)
+            return
+
+
+REACTIONS = os.getenv("REACTIONS", "0") == "1"
+
+
+def pick_reactions(scenes, gap=14.0):
+    """choose which lines get a host reaction card: strong moods only, at most one every `gap` seconds."""
+    last = -99
+    for sc in scenes:
+        for l in sc["lines"]:
+            l["_react"] = None
+            if sc.get("_outro") or sc["type"] in ("hook",): continue
+            r = REACT_FOR.get(l.get("mood"))
+            if r and l["_t"] - last >= gap: l["_react"] = r; last = l["_t"]
+
+
+def number_acts(scenes):
+    """show progress in the chapter tag ('ACT 2/4 · ...') so viewers know how much is left — reduces skipping."""
+    acts = [sc["chapter"] for sc in scenes if re.match(r"\s*(ACT|PART)\s*\d", sc.get("chapter", ""))]
+    order = list(dict.fromkeys(acts)); n = len(order)
+    if n < 2: return
+    for sc in scenes:
+        ch = sc.get("chapter", "")
+        m = re.match(r"\s*(ACT|PART)\s*(\d+)\s*(.*)", ch)
+        if m and "/" not in ch: sc["chapter"] = f"{m.group(1)} {m.group(2)}/{n} {m.group(3)}".strip()
+
+
 def render_long(story, scenes, cast, total, out_silent):
+    number_acts(scenes)
+    pick_reactions(scenes)
     enc = encoder(out_silent, W, H)
     nf = int(total * FPS); si = 0
     for f in range(nf):
@@ -949,16 +1158,24 @@ def render_long(story, scenes, cast, total, out_silent):
         while si + 1 < len(scenes) and ta >= scenes[si + 1]["_t0"] - 0.0: si += 1
         img, l, lt = frame_at(scenes, cast, si, ta)
         sc = scenes[si]
-        if sc["chapter"]:
-            blit(img, text_img(sc["chapter"], 26, WHITE, font=FM, box=(30, 34, 48), radius=16, pad=(20, 8)), 40, 50, anchor="l")
-        tag = text_img(CHANNEL, 26, WHITE, font=FB, box=RED, radius=16, pad=(18, 8))
-        blit(img, tag, W - 40 - tag[0].shape[1], 50, anchor="l")
-        cap = caption_for(l, lt, 46)
-        if cap: blit(img, caption_img(cap, 46), W / 2, 990)
-        rect(img, 0, H - 8, int(W * ta / total), H, RED)
-        if ta < 4.0:                                     # title card over the hook
-            k = min(1, ta / 0.4) * min(1, (4.0 - ta) / 0.4)
-            blit(img, text_img(story["title"], 62, WHITE, font=ml_font_path(), box=(214, 48, 49, 235), radius=20, maxw=1400), W / 2, 170, alpha=k)
+        prev_ch = scenes[si - 1]["chapter"] if si > 0 else ""
+        st = ta - sc["_t0"]
+        if sc["chapter"] and sc["chapter"] != prev_ch and st < 2.4 and si > 0 and not sc.get("_outro") \
+                and re.match(r"\s*(ACT|PART|CHAPTER)\s*\d", sc["chapter"]):
+            img = chapter_card(img, sc["chapter"], st)
+        elif sc["chapter"]:
+            blit(img, _pill_cached(sc["chapter"]), 30, 46, anchor="l")
+        tag = _pill_cached(CHANNEL, wm=True)
+        blit(img, tag, W - 30 - tag[0].shape[1], 46, anchor="l")
+        if SUBTITLES:
+            cap = caption_for(l, lt, 46)
+            if cap: blit(img, caption_img(cap, 46), W / 2, 990)
+        host_reaction(img, scenes, si, ta)
+        rect(img, 0, H - 4, int(W * ta / total), H, (255, 196, 40))
+        if ta < 1.6:                                     # cinematic opening: letterbox bars slide away
+            bh = int(140 * (1 - ease(ta / 1.6)))
+            if bh > 0: img[:bh] = 0; img[H - bh:] = 0
+        img = finish(img, f)
         enc.stdin.write(img.tobytes())
         if f % (FPS * 60) == 0: log(f"  long video {ta / 60:.0f}/{total / 60:.1f} min")
     enc.stdin.close(); enc.wait()
@@ -978,13 +1195,80 @@ def render_short(story, scenes, cast, total, out_silent):
         crop = img[:, 180:1740]                                     # keep the centre, 1560x1080 -> 1080x748
         fr[560:560 + 748] = cv2.resize(crop, (1080, 748), interpolation=cv2.INTER_AREA)
         blit(fr, title, SW_ / 2, 330)
-        cap = caption_for(l, lt, 64)
+        cap = caption_for(l, lt, 64) if SUBTITLES else None
         if cap: blit(fr, text_img(cap, 64, YEL, font=ml_font_path(), stroke=6, maxw=980), SW_ / 2, 1480)
         blit(fr, text_img("Full video on channel ▶", 40, WHITE, font=FB), SW_ / 2, 1740, alpha=0.9) if ta > total - 4 else None
-        rect(fr, 0, SH_ - 10, int(SW_ * ta / total), SH_, RED)
+        rect(fr, 0, SH_ - 6, int(SW_ * ta / total), SH_, (255, 196, 40))
+        fr = finish(fr, f)
         enc.stdin.write(fr.tobytes())
     enc.stdin.close(); enc.wait()
 
+
+
+def teaser_short(story, scenes, long_mp4, out):
+    """A separate 1-minute Short: the hook + 2-3 jaw-dropping moments from later in the video + an unanswered question,
+    so whoever sees the Short has to open the full video."""
+    import difflib
+    SW_, SH_ = 1080, 1920
+    def png(path, items):
+        im = Image.new("RGBA", (SW_, SH_), (0, 0, 0, 0))
+        for (rgb, a), cx, cy in items:
+            h_, w_ = a.shape
+            im.alpha_composite(Image.fromarray(np.dstack([rgb, a]), "RGBA"), (int(cx - w_ / 2), int(cy - h_ / 2)))
+        im.save(path)
+    head = _s(story.get("short_head") or story.get("title_en"), 26).upper()
+    q = _s(story.get("short_question") or story.get("short_hook") or story["title"], 40)
+    endq = _s(story.get("short_end") or q, 45)
+    ov, endp = WORK / "short_ov.png", WORK / "short_end.png"
+    png(ov, [(stick.glow_img(head, 78), SW_ / 2, 300),
+             (text_img(q, 66, WHITE, font=ml_font_path(), box=RED, radius=22, maxw=980), SW_ / 2, 450),
+             (stick.pill("FULL VIDEO ON CHANNEL  ▶", 34, dot=(255, 60, 60), fg=WHITE, bg=(10, 12, 20), border=(255, 196, 40, 180)), SW_ / 2, 1560),
+             (stick.pill(" ".join(CHANNEL), 28, fg=(255, 214, 90), bg=(10, 12, 20)), SW_ / 2, 1660)])
+    png(endp, [(text_img(endq, 64, WHITE, font=ml_font_path(), maxw=980), SW_ / 2, 820),
+               (stick.glow_img("FULL VIDEO ▶", 96), SW_ / 2, 980),
+               (text_img("ചാനലിൽ ഉണ്ട്", 58, (255, 214, 90), font=ml_font_path()), SW_ / 2, 1110)])
+    body = [sc for sc in scenes if not sc.get("_outro")]
+    hook = [sc for sc in body if sc.get("chapter") == "THE HOOK"] or body[:2]
+    clips = [(0.0, min(hook[-1]["_t1"], 22.0))]
+    lines = [(l, sc) for sc in body if sc not in hook for l in sc["lines"]]
+    picked = []
+    for m in (story.get("short_moments") or [])[:3]:
+        best = max(lines, key=lambda x: difflib.SequenceMatcher(None, str(m), x[0]["text"]).ratio(), default=None)
+        if best and difflib.SequenceMatcher(None, str(m), best[0]["text"]).ratio() > 0.5 and best not in picked: picked.append(best)
+    if len(picked) < 2:                                   # fallback: labelled number lines around 40% and 70% of the video
+        num = [x for x in lines if re.search(r"[₹$%0-9]", x[0].get("label", ""))] or lines
+        for frac in (0.4, 0.7):
+            x = num[min(len(num) - 1, int(len(num) * frac))]
+            if x not in picked: picked.append(x)
+    picked.sort(key=lambda x: x[0]["_t"])
+    for l, sc in picked[:3]:
+        i = sc["lines"].index(l); t0, t1 = l["_t"], l["_t"] + l["_dur"]
+        if l["_dur"] < 5 and i > 0: t0 = sc["lines"][i - 1]["_t"]                   # give a short line its set-up line
+        if t1 - t0 < 6 and i + 1 < len(sc["lines"]): t1 = sc["lines"][i + 1]["_t"] + sc["lines"][i + 1]["_dur"]
+        t0, t1 = t0 - 0.15, min(t1 + 0.25, t0 + 14)
+        if sum(b - a for a, b in clips) + (t1 - t0) > 55: break
+        clips.append((max(0.0, t0), t1))
+    parts = []
+    for k, (a, b) in enumerate(clips):
+        d = b - a; pth = WORK / f"sh_{k}.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-t", f"{d:.2f}", "-i", str(long_mp4), "-i", str(ov), "-filter_complex",
+                        f"color=c=0x10121e:s={SW_}x{SH_}:r={FPS}[bg];[0:v]crop=1560:1080:180:0,scale=1080:748[v0];[bg][v0]overlay=0:560:shortest=1[b];"
+                        f"[b][1:v]overlay,fade=in:st=0:d=0.15:color=white[v];[0:a]afade=in:st=0:d=0.06,afade=out:st={d - 0.1:.2f}:d=0.1[a]",
+                        "-map", "[v]", "-map", "[a]", "-t", f"{d:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-r", str(FPS),
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(pth)], check=True)
+        parts.append(pth)
+    last = WORK / "sh_last.png"; endv = WORK / "sh_end.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-sseof", "-0.1", "-i", str(parts[-1]), "-frames:v", "1", str(last)], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-t", "3.5", "-i", str(last), "-i", str(endp), "-f", "lavfi", "-t", "3.5",
+                    "-i", "anullsrc=r=48000:cl=stereo", "-filter_complex",
+                    "[0:v]boxblur=18,eq=brightness=-0.25[b];[b][1:v]overlay,fade=in:st=0:d=0.2:color=white,format=yuv420p[v]",
+                    "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-r", str(FPS),
+                    "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(endv)], check=True)
+    parts.append(endv)
+    lst = WORK / "sh_list.txt"; lst.write_text("".join(f"file '{p_.resolve()}'\n" for p_ in parts))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
+                    "-movflags", "+faststart", str(out)], check=True)
+    log(f"teaser Short: {len(clips)} clips, {probe_dur(out):.0f} s")
 
 THUMB_STYLES = [((255, 214, 0), (255, 120, 0)), ((255, 60, 60), (120, 0, 30)), ((40, 200, 120), (0, 90, 60)), ((60, 150, 255), (20, 30, 120))]
 
@@ -1170,22 +1454,7 @@ def main():
     render_long(story, scenes, cast, total, WORK / "long_silent.mp4")
     mux(WORK / "long_silent.mp4", WORK / "long.wav", long_mp4)
 
-    # Short: the hook + first scenes, under 58 s
-    picked, t_end = [], 0
-    for sc in story["scenes"]:
-        if sc["_t1"] - story["scenes"][0]["_t0"] > 57 and picked: break
-        picked.append(sc)
-    off = picked[0]["_t0"] - 0.3
-    sh_sc = []
-    for sc in picked:
-        s2 = dict(sc); s2["_t0"] -= off; s2["_t1"] -= off
-        s2["lines"] = [dict(l, _t=l["_t"] - off) for l in sc["lines"]]
-        sh_sc.append(s2)
-    sh_total = sh_sc[-1]["_t1"] + 0.6
-    story["short_hook"] = story.get("short_hook") or story["title"]
-    make_audio(sh_sc, [(l["_t"], l["_mp3"]) for s in sh_sc for l in s["lines"]], sh_total, WORK / "short.wav", seed)
-    render_short(story, sh_sc, cast, sh_total, WORK / "short_silent.mp4")
-    mux(WORK / "short_silent.mp4", WORK / "short.wav", short_mp4)
+    teaser_short(story, scenes, long_mp4, short_mp4)
     thumbnail(story, cast, thumb)
     log("done:", long_mp4, f"{probe_dur(long_mp4) / 60:.1f} min,", short_mp4)
 
