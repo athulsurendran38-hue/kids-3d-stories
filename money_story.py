@@ -1254,7 +1254,7 @@ def teaser_short(story, scenes, long_mp4, out):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-t", f"{d:.2f}", "-i", str(long_mp4), "-i", str(ov), "-filter_complex",
                         f"color=c=0x10121e:s={SW_}x{SH_}:r={FPS}[bg];[0:v]crop=1560:1080:180:0,scale=1080:748[v0];[bg][v0]overlay=0:560:shortest=1[b];"
                         f"[b][1:v]overlay,fade=in:st=0:d=0.15:color=white[v];[0:a]afade=in:st=0:d=0.06,afade=out:st={d - 0.1:.2f}:d=0.1[a]",
-                        "-map", "[v]", "-map", "[a]", "-t", f"{d:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-r", str(FPS),
+                        "-map", "[v]", "-map", "[a]", "-t", f"{d:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-maxrate", "4000k", "-bufsize", "8000k", "-r", str(FPS),
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(pth)], check=True)
         parts.append(pth)
     last = WORK / "sh_last.png"; endv = WORK / "sh_end.mp4"
@@ -1262,7 +1262,7 @@ def teaser_short(story, scenes, long_mp4, out):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-t", "3.5", "-i", str(last), "-i", str(endp), "-f", "lavfi", "-t", "3.5",
                     "-i", "anullsrc=r=48000:cl=stereo", "-filter_complex",
                     "[0:v]boxblur=18,eq=brightness=-0.25[b];[b][1:v]overlay,fade=in:st=0:d=0.2:color=white,format=yuv420p[v]",
-                    "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-r", str(FPS),
+                    "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-maxrate", "4000k", "-bufsize", "8000k", "-r", str(FPS),
                     "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(endv)], check=True)
     parts.append(endv)
     lst = WORK / "sh_list.txt"; lst.write_text("".join(f"file '{p_.resolve()}'\n" for p_ in parts))
@@ -1370,6 +1370,30 @@ def tg(method, data=None, files=None, timeout=300):
     return r
 
 
+def tg_video(path, caption, story=None):
+    """Send a video to Telegram safely: shrink it if it is big, retry, and if Telegram still refuses,
+    send a download link instead of failing the whole run (the video is already made)."""
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    path = Path(path)
+    if path.stat().st_size > 18_000_000:
+        small = path.with_name(path.stem + "-tg.mp4")
+        run(["ffmpeg", "-y", "-i", str(path), "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-maxrate", "3000k",
+             "-bufsize", "6000k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(small)])
+        log(f"telegram copy: {path.stat().st_size / 1e6:.1f} MB -> {small.stat().st_size / 1e6:.1f} MB"); path = small
+    for attempt in range(3):
+        try:
+            with open(path, "rb") as f:
+                r = tg("sendVideo", {"chat_id": chat, "caption": caption[:1000], "supports_streaming": "true"}, {"video": f}, timeout=900)
+            if r.ok: return True
+        except Exception as e:
+            log("telegram video retry", attempt, e)
+        time.sleep(10 * (attempt + 1))
+    base = release_upload(story or {"title_en": path.stem, "title": path.stem}, [path])
+    tg("sendMessage", {"chat_id": chat, "disable_web_page_preview": "true",
+                       "text": (caption[:3000] + "\n\n⬇️ Telegram could not take the video file, download it here:\n" + ((base + path.name) if base else "(upload failed)"))})
+    return False
+
+
 def release_upload(story, files):
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GH_TOKEN")
     if not repo or not token: return None
@@ -1406,10 +1430,7 @@ def deliver(story, long_mp4, short_mp4, thumb):
     note = ("🔎 FACT CHECK before uploading — numbers came from these sources:\n" + "\n".join(f"• {s}" for s in src)) if src else \
         "⚠️ FACT CHECK: Google Search was not available today, so the numbers come from the AI's own knowledge. Check the main numbers on Google before uploading."
     tg("sendMessage", {"chat_id": chat, "disable_web_page_preview": "true", "text": note[:4000]})
-    with open(short_mp4, "rb") as f:
-        r = tg("sendVideo", {"chat_id": chat, "caption": f"📱 SHORT\n\n🎬 TITLE (copy):\n{story['short_title']}"[:1000],
-                             "supports_streaming": "true"}, {"video": f})
-    if not r.ok: raise SystemExit("Telegram did not accept the Short: " + r.text[:200])
+    tg_video(short_mp4, f"📱 SHORT\n\n🎬 TITLE (copy):\n{story['short_title']}", story)
     log("sent to Telegram")
 
 
@@ -1426,10 +1447,26 @@ def main():
     ap.add_argument("--test", action="store_true")
     ap.add_argument("--story", default="")
     ap.add_argument("--scenes", type=int, default=0)
+    ap.add_argument("--short", default="", help="make the daily Short (optionally from a ready short JSON); 'auto' = today's normal Short")
+    ap.add_argument("--long", action="store_true", help="make the long video even if today is not the long-video day")
     args = ap.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     try: hist = json.loads(HISTORY.read_text())
     except Exception: hist = {"titles": []}
+    # daily plan: a new 1-minute Short every day, the long story video once a week (LONG_DAY, default Sunday)
+    long_day = os.getenv("LONG_DAY", "Sun")[:3].title()
+    today = dt.datetime.now(IST).strftime("%a")
+    if args.short or (not args.story and not args.long and not args.test and os.getenv("MODE", "") != "long" and today != long_day):
+        import shorts
+        if not args.test and os.environ.get("TELEGRAM_BOT_TOKEN") and not tg("getMe", timeout=30).ok:
+            raise SystemExit("Telegram bot token is wrong. Fix the TELEGRAM_BOT_TOKEN secret, then run again.")
+        sf = args.short if args.short not in ("", "auto") else ""
+        if sf and not Path(sf).is_absolute() and not Path(sf).exists(): sf = str(ROOT / sf)
+        shorts.daily_short(hist, test=args.test, story_file=sf)
+        if not args.test:
+            hist["titles"] = hist.get("titles", [])[-200:]
+            HISTORY.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
+        return
     if args.story or args.test:
         sp = Path(args.story) if args.story else ROOT / "sample_money.json"
         if not sp.is_absolute() and not sp.exists(): sp = ROOT / sp
